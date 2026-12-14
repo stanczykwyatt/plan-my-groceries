@@ -15,7 +15,7 @@ export const RECIPES = [
     ['Put the oats in a big bowl or pot with twice as much water and a pinch of salt. Leave room, since oats bubble up.', 'Microwave each bowl about 2 minutes, or simmer on the stove for 5, stirring once or twice.', 'Stir in the peanut butter and cinnamon, then slice the bananas on top.']),
   r('overnight', 'Overnight berry oats', 'any', 'b', 1, 5, '', 'oats 2, milk 2, yogurt 1, berries 2, honey 3',
     ['The night before, stir the oats, milk, yogurt and honey together in jars or bowls.', 'Top with the berries straight from the freezer, cover, and refrigerate.', 'Eat cold in the morning. Add a splash of milk if it got too thick.']),
-  r('eggtoast', 'Cheesy scrambled eggs on toast', 'comfort', 'b', 1, 10, 'stove pan', 'egg 8, bread 8, butter 2, cheddar 0.5, salt 0.5',
+  r('eggtoast', 'Cheesy scrambled eggs on toast', 'comfort', 'b', 1, 10, 'stove pan', 'egg 8, bread 8, butter 2, cheddar 0.5, salt 0.5, blackpepper 0.25',
     ['Beat the eggs with the salt and pepper. Start toasting the bread, in a toaster or a dry pan.', 'Melt the butter over medium low heat and add the eggs. Push them around slowly until just set with no liquid left.', 'Take the pan off the heat, fold in the cheddar, and pile onto the toast.']),
   r('mugeggs', 'Microwave egg and cheese wrap', 'comfort', 'b', 1, 5, 'microwave', 'egg 6, milk 0.25, cheddar 0.75, tortilla 4, salsa 0.5, oil 1, salt 0.25',
     ['Make one wrap at a time. Beat its share of egg with a splash of milk and a little salt in a lightly oiled mug or bowl.', 'Microwave 45 seconds, stir, then go in 15 second bursts until fully set.', 'Roll up in a tortilla with the cheddar and salsa.']),
@@ -40,7 +40,7 @@ export const RECIPES = [
     ['Leave the corn in a colander under cool running water until thawed. Microwave or boil it first if the bag says to cook before eating.', 'Drain and rinse the beans. Dice the tomatoes and avocados.', 'Toss everything with the lime juice, chopped cilantro and salt. Scoop it up with the chips.']),
   r('whitebeansalad', 'Lemony white bean and cucumber salad', 'mediterranean', 'ld', 1, 12, '', 'whitebeans 3, cucumber 1, tomato 2, romaine 1, lemon 1, oil 4, italian 1, salt 1',
     ['Drain and rinse the beans. Chop the cucumber, tomatoes and romaine.', 'Stir the oil, lemon juice, Italian seasoning and salt together, then toss with everything else.']),
-  r('chickenwrap', 'Rotisserie chicken caesar style wraps', 'comfort', 'ld', 1, 10, '', 'rotisserie 3, romaine 1, tortilla 4, parmesan 0.5, mayo 4, mustard 1, lemon 1, salt 0.5',
+  r('chickenwrap', 'Rotisserie chicken caesar style wraps', 'comfort', 'ld', 1, 10, '', 'rotisserie 3, romaine 1, tortilla 4, parmesan 0.5, mayo 4, mustard 1, lemon 1, salt 0.5, blackpepper 0.5',
     ['Stir the mayo, mustard, parmesan, juice of the lemon and a little salt and plenty of black pepper into a dressing.', 'Shred the chicken and chop the romaine. Toss both with the dressing.', 'Roll up in the tortillas.']),
   r('tunamelt', 'Tuna melts', 'comfort', 'ld', 1, 12, 'stove pan|oven sheet|airfryer', 'tuna 3, mayo 4, mustard 1, bread 8, cheddar 1, greenonion 2, butter 2',
     ['Drain the tuna and mix with the mayo, mustard and sliced green onions.', 'Butter the outsides of the bread. Fill with tuna and cheddar.', 'Cook until golden with melted cheese: 3 minutes a side in a pan, or about 8 minutes in a 400F oven or 375F air fryer, flipping once.']),
@@ -92,7 +92,7 @@ export const RECIPES = [
     ['Start the rice with twice as much water, covered on low, for 15 minutes. Stir in the peas for the last 3 minutes.', 'Mix the soy sauce, honey and chopped garlic and spoon over the salmon.', 'Bake at 400F for 12 minutes, or air fry at 380F for 9, until it flakes and reaches 145F.', 'Stir the sliced green onions into the rice and serve with the salmon on top.']),
   r('fishtacos', 'Crispy fish tacos with lime slaw', 'mexican', 'd', 2, 30, 'stove pan|oven sheet|airfryer', 'whitefish 1.25, breadcrumbs 0.75, chilipowder 2, corntortilla 12, cabbage 0.25, yogurt 0.5, lime 2, oil 4, salt 1',
     ['Thaw the fish overnight in the fridge, or sealed in a bag in cold water for 30 to 60 minutes. Pat dry, cut into strips, coat with half the oil, and press into the breadcrumbs mixed with the chili powder and half the salt.', 'Cook until crisp and 145F inside: 3 minutes a side in the rest of the oil in a pan, or 12 minutes at 425F in the oven, or 9 at 400F in the air fryer.', 'Toss the finely sliced cabbage with the yogurt, lime juice and remaining salt.', 'Warm the tortillas and fill.']),
-  r('burgers', 'Skillet smash burgers', 'comfort', 'd', 2, 20, 'stove pan', 'groundbeef 1.25, bun 4, cheddar 0.75, onion 0.5, tomato 1, romaine 0.25, mustard 2, mayo 2, salt 1',
+  r('burgers', 'Skillet smash burgers', 'comfort', 'd', 2, 20, 'stove pan', 'groundbeef 1.25, bun 4, cheddar 0.75, onion 0.5, tomato 1, romaine 0.25, mustard 2, mayo 2, salt 1, blackpepper 0.5',
     ['Roll the beef into loose balls, two per person. Get the pan very hot.', 'Press each ball flat with a spatula, season with salt and pepper, and cook 2 minutes. Flip, add cheddar, and cook until 160F inside.', 'Stack in the buns with sliced onion, tomato, romaine, mustard and mayo.']),
   r('tofubowl', 'Sticky tofu rice bowls', 'asian', 'ld', 2, 30, 'stove pan pot', 'tofu 14, rice 1.5, cucumber 1, carrot 2, soysauce 4, sugar 2, garlic 3, hotsauce 1, flour 0.15, oil 3',
     ['Start the rice with twice as much water, covered on low, for 15 minutes.', 'Cube the tofu, pat it very dry, and toss with the flour. Fry in the oil until crisp on most sides, about 8 minutes.', 'Add the soy sauce, sugar, chopped garlic, hot sauce and a splash of water, and toss until sticky.', 'Serve over the rice with sliced cucumber and grated carrot.'], true),
@@ -149,6 +149,8 @@ const PHOTOS = {
 };
 for (const [photo, ids] of Object.entries(PHOTOS)) for (const id of ids.split(' ')) {
   const recipe = RECIPES.find(x => x.id === id);
-  recipe.photo = photo; recipe.kind = photo;
+  recipe.photo = photo; recipe.kind = photo; recipe.sign = id;
+  // Old effort levels line up with the simplicity slider.
+  recipe.fancy = recipe.effort;
 }
 RECIPES.find(x => x.id === 'overnight').ahead = 'Make this the night before.';

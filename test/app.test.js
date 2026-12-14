@@ -41,7 +41,7 @@ test('step timers find real waits only', () => {
   assert.equal(clock(65), '1:05'); assert.equal(clock(3661), '1:01:01');
 });
 test('a shared plan survives the trip, and bad links are refused', () => {
-  const plan = { have: { egg: true }, slots: [{ date: '2026-12-31', meal: 'd', recipe: 'tacos' }, { date: '2027-01-01', meal: 'd', recipe: 'x.bowl.tofu.broccoli.carrot.peanut' }], answers: { store: 'cub', people: 3, basics: ['oil', 'salt'] } };
+  const plan = { have: { egg: true }, slots: [{ date: '2026-12-31', meal: 'd', recipe: 'tacos' }, { date: '2027-01-01', meal: 'd', recipe: 'x.bowl.tofu.broccoli.carrot.peanut.-' }], answers: { store: 'cub', people: 3, basics: ['oil', 'salt'] } };
   const hash = link => link.slice(link.indexOf('#')), back = fromHash(hash(toLink(plan, 'https://x.test/')));
   assert.deepEqual(back.slots, plan.slots); assert.deepEqual(back.have, plan.have);
   assert.equal(back.answers.people, 3); assert.equal(back.answers.storeName, 'Cub');

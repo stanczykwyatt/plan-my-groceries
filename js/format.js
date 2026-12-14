@@ -16,6 +16,8 @@ const PLURAL = { cup: 'cups', can: 'cans', clove: 'cloves', slice: 'slices' };
 /** "1 ½ cups Frozen peas" style amount for a recipe line. */
 export function quantity(id, n) {
   const { unit } = INGREDIENTS[id];
+  // Nobody cracks half an egg.
+  if (id === 'egg') return String(Math.max(1, Math.ceil(n - 0.1)));
   // Small cup amounts are easier to measure in spoons.
   if (unit === 'cup' && n < 0.2) return `${amount(Math.max(0.5, n * 16))} tbsp`;
   if (unit === 'tbsp' && n < 0.9) return `${amount(Math.max(0.25, n * 3))} tsp`;
@@ -50,3 +52,11 @@ export function nextDays(from = new Date()) {
 export const dayName = (iso, style = 'long') => dateOf(iso).toLocaleDateString('en-US', { weekday: style });
 export const dayLabel = iso => dateOf(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 export const duration = m => m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hr`;
+
+/** Fill in the amounts written into a step as [[id:n]], for the number of people eating. */
+export const fill = (text, people) => text.replace(/\[\[(\w+):([\d.]+)\]\]/g, (_, id, n) => {
+  const much = Number(n) * people / 4;
+  if (id === 'water') return much < 0.2 ? `${amount(much * 16)} tbsp water` : `${amount(much)} ${much > 1.1 ? 'cups' : 'cup'} water`;
+  const name = INGREDIENTS[id].name.toLowerCase().replace('canned ', '');
+  return quantity(id, much) === 'a little' ? `a little ${name}` : `${quantity(id, much)} ${name}`;
+});

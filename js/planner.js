@@ -1,6 +1,6 @@
 import { INGREDIENTS, BASICS } from './ingredients.js';
 import { RECIPES } from './recipes.js';
-import { GENERATED_IDS, generate } from './generator.js';
+import { SIGNATURES, LISTED, generate, coreOf, dishOf, topUses, partners } from './generator.js';
 
 // How each store's overall price level compares with the national average. These are our own rough
 // guesses, not data from the stores. Entering a receipt total replaces the guess with your real one.
@@ -27,7 +27,7 @@ export const AVOIDS = [
   { id: 'vegan', label: 'All animal products', tags: ['beef', 'pork', 'chicken', 'fish', 'shellfish', 'dairy', 'egg', 'honey'] },
   { id: 'beef', label: 'Beef', tags: ['beef'] },
   { id: 'pork', label: 'Pork', tags: ['pork'] },
-  { id: 'chicken', label: 'Chicken', tags: ['chicken'] },
+  { id: 'chicken', label: 'Chicken and turkey', tags: ['chicken'] },
   { id: 'fish', label: 'Fish', tags: ['fish'] },
   { id: 'shellfish', label: 'Shrimp and shellfish', tags: ['shellfish'] },
   { id: 'dairy', label: 'Dairy', tags: ['dairy'] },
@@ -51,30 +51,83 @@ export function recipeTags(id) {
   if (!TAGS.has(id)) TAGS.set(id, tagsOf(recipeById(id)));
   return TAGS.get(id);
 }
-let everything = null;
-export const allRecipes = () => everything ||= [...RECIPES, ...GENERATED_IDS.map(generate)];
+/** Minutes you are actually busy. Slow cooker meals mostly look after themselves. */
+export const busyMins = r => r.mins > 120 ? 15 : r.mins;
 
-/** Every recipe, written or generated, that fits the answers. */
-export function allowedRecipes(a) {
+let last = { key: null };
+/** Everything that fits the answers: written recipes, short lists, and signatures to build dinners from. */
+export function fitting(a) {
+  const key = JSON.stringify([a.avoid, a.gear, a.fancy, a.time]);
+  if (last.key === key) return last;
   const banned = new Set(a.avoid.flatMap(id => AVOIDS.find(x => x.id === id).tags));
-  const gear = new Set(a.gear);
-  return allRecipes().filter(r =>
-    r.effort <= a.effort &&
-    r.gear.some(set => set.every(g => gear.has(g))) &&
-    ![...recipeTags(r.id)].some(t => banned.has(t)));
+  const gear = new Set(a.gear), time = a.time || Infinity;
+  const clean = id => !INGREDIENTS[id].tags.some(t => banned.has(t));
+  const ok = r => r.fancy <= a.fancy && busyMins(r) <= time && r.gear.some(set => set.every(g => gear.has(g))) && ![...recipeTags(r.id)].some(t => banned.has(t));
+  const signs = [];
+  let count = 0;
+  for (const x of SIGNATURES) {
+    const d = dishOf(x);
+    if (x.fancy > a.fancy || d.mins > time || (d.spicy && banned.has('spicy')) || !d.gear.some(set => set.every(g => gear.has(g))) || !coreOf(x).every(clean)) continue;
+    // Sweet potatoes need longer in a pan, so leave them out when time is short.
+    const veg = x.veg.filter(v => clean(v) && !(v === 'sweetpotato' && d.mins + 5 > time)), tops = a.fancy > 1 ? x.tops.filter(t => topUses(t).every(clean)) : [];
+    if (!veg.length || (x.mustTop && a.fancy > 1 && !tops.length)) continue;
+    signs.push({ ...x, veg, tops });
+    count += a.fancy > 1 ? (veg.length + veg.length * (veg.length - 1) / 2) * (tops.length + 1) : veg.length;
+  }
+  const classics = RECIPES.filter(ok), listed = LISTED.map(generate).filter(ok);
+  last = { key, classics, listed, signs, count: count + classics.length + listed.length };
+  return last;
 }
 
-// Comparing thousands of recipes for every slot would be slow, so each plan draws a fresh, even
-// mix: all the written recipes plus a few of each kind of generated one.
-const PER_KIND = 10;
-function sample(recipes, a, rand) {
-  const count = {}, out = [];
-  const pile = recipes.filter(r => !BY_ID.has(r.id)).map(r => [rand(), r]).sort((x, y) => x[0] - y[0]);
-  for (const [, r] of pile) {
-    const limit = PER_KIND * (a.likes.includes(r.style) ? 2 : 1), key = r.kind + r.style;
-    if ((count[key] = (count[key] || 0) + 1) <= limit / (r.kind === 'bowl' || r.meals.length === 1 ? 3 : 1)) out.push(r);
+// Comparing every recipe for every slot would be slow, so each plan draws a fresh mix. Vegetables and
+// toppings come mostly from one small basket, so the meals in a plan share what you buy.
+function sample(a, rand, used) {
+  const { classics, listed, signs } = fitting(a);
+  const mixed = list => list.map(x => [rand(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const sale = new Set(Object.keys(a.deals || {}));
+  const basket = new Set([...mixed([...new Set(signs.flatMap(x => x.veg))]).slice(0, 7), ...mixed([...new Set(signs.flatMap(x => x.tops))]).slice(0, 8), ...sale]);
+  const pick = list => {
+    const near = list.filter(x => basket.has(x)), from = near.length && rand() < 0.85 ? near : list;
+    return from[Math.floor(rand() * from.length)];
+  };
+  const out = classics.filter(r => !used.has(r.sign)), perKind = {};
+  let left = 130;
+  for (const x of mixed(signs.filter(x => !used.has(`${x.kind}.${x.pid}.${x.sid}`))).sort((x, y) => rank(y) - rank(x))) {
+    if (!left) break;
+    const key = x.kind + x.style;
+    if ((perKind[key] = (perKind[key] || 0) + 1) > (a.likes.includes(x.style) ? 8 : 5)) continue;
+    const v = pick(x.veg), second = a.fancy > 1 && x.veg.length > 1 && (a.fancy === 3 || rand() < 0.7) ? pick(partners(x, v)) ?? '-' : '-';
+    const [v1, v2] = second !== '-' && x.veg.indexOf(second) < x.veg.indexOf(v) ? [second, v] : [v, second];
+    const top = x.tops.length && (a.fancy === 3 || x.mustTop || rand() < 0.75) ? pick(x.tops) : '-';
+    const made = generate(x.make(v1, v2, top));
+    // The real time depends on the parts, so check it now that they are chosen.
+    if (a.time && busyMins(made) > a.time) { perKind[key]--; continue; }
+    out.push(made);
+    left--;
   }
-  return [...recipes.filter(r => BY_ID.has(r.id)), ...out];
+  const fresh = mixed(listed.filter(r => !used.has(r.sign)));
+  return [...out, ...fresh.filter(r => r.meals.includes('l')).slice(0, 45), ...fresh.filter(r => r.meals.includes('b')).slice(0, 35)];
+
+  function rank(x) { return (a.likes.includes(x.style) ? 1 : 0) + (sale.has(x.pid) ? 1 : 0); }
+}
+
+const DAY = 864e5;
+const YEARS = 2;
+/**
+ * What has been cooked before, from a list of [recipe id, "2026-12-14"]. A lunch or dinner with the
+ * same dish, protein and sauce stays away for two years, breakfast for three weeks.
+ */
+export function memory(history = [], today = '') {
+  const now = Date.parse(today || '2100-01-01'), used = new Set(), ago = new Map(), sauces = {}, pairs = {};
+  for (const [id, date] of history) {
+    const r = recipeById(id), days = (now - Date.parse(date)) / DAY;
+    if (!r) continue;
+    ago.set(r.sign, Math.min(days, ago.get(r.sign) ?? Infinity));
+    if (days < (r.meals.includes('b') && r.meals.length === 1 ? 21 : 365 * YEARS)) used.add(r.sign);
+    if (days < 15 && r.sauce) sauces[r.sauce] = (sauces[r.sauce] || 0) + 1;
+    if (days < 10) pairs[r.kind + mainOf(r)] = 1;
+  }
+  return { used, ago, sauces, pairs };
 }
 
 export const ownedItems = a => new Set(BASICS.filter(b => a.basics.includes(b.id)).flatMap(b => b.items));
@@ -143,8 +196,8 @@ export function seeded(seed) {
   };
 }
 
-const MEAT = ['beef', 'pork', 'chicken', 'fish', 'shellfish'];
-const mainOf = r => [...MEAT, 'beans'].find(t => recipeTags(r.id).has(t)) || (r.uses.tofu ? 'tofu' : 'none');
+const MEAT = ['turkey', 'beef', 'pork', 'chicken', 'fish', 'shellfish'];
+const mainOf = r => [...MEAT, 'beans'].find(t => recipeTags(r.id).has(t)) || ['tofu', 'tempeh', 'paneer', 'halloumi', 'plantground'].find(x => r.uses[x]) || 'none';
 
 // What the shopper said about past meals, spread to dishes that share a sauce, a kind or a protein.
 const traits = r => [r.sauce && 's:' + r.sauce, r.kind && 'k:' + r.kind, 'm:' + mainOf(r), 'y:' + r.style].filter(Boolean);
@@ -158,7 +211,7 @@ export function tasteFor(tastes = {}) {
   return r => (tastes[r.id] === 1 ? 3 : 0) + traits(r).reduce((s, t) => s + soft(sum[t] || 0) * 1.3, 0);
 }
 
-function scorer(pool, a, prefs, recent, rand, have) {
+function scorer(pool, a, prefs, recent, rand, have, past = memory()) {
   // Flat arrays keep this quick: a full week tries tens of thousands of combinations.
   const ids = Object.keys(INGREDIENTS), at = new Map(ids.map((id, i) => [id, i]));
   const info = ids.map(id => {
@@ -190,18 +243,22 @@ function scorer(pool, a, prefs, recent, rand, have) {
     const seen = {}, mains = {}, kinds = {}, sauces = {};
     let dinners = 0, meatless = 0;
     for (const r of chosen) {
-      seen[r.id] = (seen[r.id] || 0) + 1;
+      seen[r.sign] = (seen[r.sign] || 0) + 1;
       const main = mainFor.get(r.id);
       kinds[r.kind] = (kinds[r.kind] || 0) + 1;
       if (r.sauce) sauces[r.sauce] = (sauces[r.sauce] || 0) + 1;
       mains[main] = (mains[main] || 0) + 1;
-      if (!r.meals.includes('b')) { dinners++; if (['none', 'beans', 'tofu'].includes(main)) meatless++; }
+      if (!r.meals.includes('b')) { dinners++; if (!MEAT.includes(main)) meatless++; }
       let t = jitter.get(r.id) - onSale.get(r.id) * 3.5;
       if (a.likes.includes(r.style)) t -= 7;
       else if (a.likes.length && r.style !== 'any') t += 2;
-      if (recent.includes(r.id)) t += 3;
+      if (recent.includes(r.id)) t += 6;
+      // If a dish has to come back, let it be the one you haven't had for longest.
+      if (past.ago.has(r.sign)) t += 14 * (1 - Math.min(365, past.ago.get(r.sign)) / 365) + 4;
+      // Something different from the last couple of weeks.
+      t += Math.min(3, past.sauces[r.sauce] || 0) * 3 + (past.pairs[r.kind + main] ? 3 : 0);
       // Someone who says they want to cook should get some real cooking.
-      t += (a.effort - r.effort) * 1.2;
+      t += (a.fancy - r.fancy) * 1.5;
       s += t * size;
     }
     // Twice in a week is fine. A third time has to save real money.
@@ -220,18 +277,26 @@ function scorer(pool, a, prefs, recent, rand, have) {
 export const slotsFor = a => a.days.flatMap(date => ['b', 'l', 'd'].filter(m => a.meals.includes(m)).map(meal => ({ date, meal })));
 
 export function missingMeals(a) {
-  const pool = allowedRecipes(a);
-  return a.meals.filter(m => !pool.some(r => r.meals.includes(m)));
+  const { classics, listed, signs } = fitting(a);
+  return a.meals.filter(m => !(m !== 'b' && signs.length) && ![...classics, ...listed].some(r => r.meals.includes(m)));
 }
 
-export function makePlan(a, { prefs = {}, recent = [], seed = Date.now(), have = ownedItems(a), today = '' } = {}) {
+/** Recipes to choose from. When the memory leaves too little for a meal, the oldest rule gives way. */
+function poolFor(a, rand, past) {
+  const pool = sample(a, rand, past.used);
+  const short = a.meals.filter(m => pool.filter(r => r.meals.includes(m)).length < 12);
+  if (short.length) for (const r of sample(a, rand, new Set())) if (r.meals.some(m => short.includes(m)) && !pool.includes(r)) pool.push(r);
+  return pool;
+}
+
+export function makePlan(a, { prefs = {}, recent = [], history = [], seed = Date.now(), have = ownedItems(a), today = '' } = {}) {
   const slots = slotsFor(a);
-  const all = allowedRecipes(a);
   if (!slots.length || missingMeals(a).length) return null;
   const rand = seeded(seed);
-  const pool = sample(all, a, rand);
+  const past = memory(history, today || a.days[0]);
+  const pool = poolFor(a, rand, past);
   const options = slots.map(s => choicesFor(s, pool, today, prefs.tastes));
-  const score = scorer(pool, a, prefs, recent, rand, have);
+  const score = scorer(pool, a, prefs, recent, rand, have, past);
   let best = null, bestScore = Infinity;
   const improve = (pick, strict) => {
     let now = score(pick, strict);
@@ -270,11 +335,15 @@ export function makePlan(a, { prefs = {}, recent = [], seed = Date.now(), have =
 }
 const costOf = (recipes, a, prefs, have) => buildCart(recipes.map(r => r.id), a, prefs, have).total;
 
+// The same dish with other vegetables is still the same dish.
+const signsOf = ids => new Set(ids.map(id => recipeById(id)?.sign));
+
 // Leave out disliked meals, and anything started the night before for today, unless nothing else fits.
 function choicesFor(slot, pool, today, tastes = {}) {
   const right = pool.filter(r => r.meals.includes(slot.meal));
   const ready = right.filter(r => !r.ahead || slot.date !== today);
-  const wanted = ready.filter(r => tastes[r.id] !== -1);
+  const disliked = signsOf(Object.keys(tastes).filter(id => tastes[id] === -1));
+  const wanted = ready.filter(r => !disliked.has(r.sign));
   return wanted.length ? wanted : ready.length ? ready : right;
 }
 
@@ -314,14 +383,15 @@ function arrange(slots, picks, today) {
 const firstToSpoil = r => Math.min(...Object.keys(r.uses).map(id => INGREDIENTS[id].keeps || 99));
 
 /** Best replacement for one meal, leaving the rest alone. `skip` holds ids already turned down. */
-export function swapMeal(plan, index, a, { prefs = {}, skip = [], seed = 1, have = ownedItems(a), today = '' } = {}) {
+export function swapMeal(plan, index, a, { prefs = {}, skip = [], history = [], seed = 1, have = ownedItems(a), today = '' } = {}) {
   const rand = seeded(seed), base = plan.map(s => recipeById(s.recipe));
-  const pool = sample(allowedRecipes(a), a, rand);
-  const score = scorer([...new Set([...pool, ...base])], a, prefs, [], rand, have);
+  const past = memory(history, today || plan[0].date), pool = poolFor(a, rand, past);
+  const score = scorer([...new Set([...pool, ...base])], a, prefs, [], rand, have, past);
   let best = null, bestScore = Infinity;
-  const open = choicesFor(plan[index], pool, today, prefs.tastes).filter(r => r.id !== plan[index].recipe && !skip.includes(r.id));
+  const refused = signsOf([plan[index].recipe, ...skip]), planned = signsOf(plan.map(s => s.recipe));
+  const open = choicesFor(plan[index], pool, today, prefs.tastes).filter(r => !refused.has(r.sign));
   // Someone asking for a change doesn't want a meal they already have this week.
-  const unused = open.filter(r => !base.includes(r));
+  const unused = open.filter(r => !planned.has(r.sign));
   for (const r of unused.length ? unused : open) {
     const trial = [...base]; trial[index] = r;
     const s = score(trial);
@@ -352,3 +422,16 @@ export function learnLevel(paid, cart, a, prefs = {}) {
   if (guessed <= 0) return current;
   return current * (paid - known) / guessed;
 }
+
+/** Shelf goods left after a plan, so the next one doesn't buy chili powder again. */
+export function leftovers(cart, stock = {}) {
+  const out = { ...stock };
+  for (const i of cart.items) {
+    if (INGREDIENTS[i.id].aisle !== 'Pantry') continue;
+    const left = i.owned ? (stock[i.id] || 0) - i.need : (stock[i.id] || 0) + i.left;
+    if (left > INGREDIENTS[i.id].pack * 0.05) out[i.id] = Math.round(left * 100) / 100; else delete out[i.id];
+  }
+  return out;
+}
+/** Leftovers worth counting on. */
+export const inStock = stock => Object.keys(stock || {}).filter(id => INGREDIENTS[id] && stock[id] >= INGREDIENTS[id].pack * 0.2);

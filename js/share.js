@@ -30,7 +30,7 @@ export function fromHash(hash) {
       answers: {
         store, storeName: store === 'other' ? 'your store' : shop.name, people, days,
         weekdays: days.map(d => new Date(d + 'T00:00Z').getUTCDay()), meals: ['b', 'l', 'd'].filter(x => slots.some(s => s.meal === x)),
-        basics: BASICS.map(b => b.id).filter(id => basics.includes(id)), likes: [], avoid: [], effort: 3, zip: '', method: 'store', member: [],
+        basics: BASICS.map(b => b.id).filter(id => basics.includes(id)), likes: [], avoid: [], fancy: 3, time: 0, zip: '', method: 'store', member: [],
         deals: Object.fromEntries(Object.entries(deals || {}).filter(([id, n]) => Object.hasOwn(INGREDIENTS, id) && typeof n === 'number' && n > 0 && n < 100)),
         gear: ['stove', 'oven', 'microwave', 'airfryer', 'slowcooker', 'pan', 'pot', 'sheet'], budget: null,
       },

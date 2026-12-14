@@ -17,6 +17,8 @@ Answer five quick questions. Get a grocery list with estimated prices, and recip
 - Buys whole packages and picks meals that share them, so less food is wasted
 - Finds what grocery ads near your ZIP code have on sale, and plans meals around it
 - Handles in store, pickup or same day delivery, with memberships like Walmart+, Target Circle 360 and Sam's Club Plus
+- Has a simplicity slider and a time slider that change the recipes themselves
+- Remembers the spices and sauces you have left
 - Learns from the meals you like and the ones you don't
 - Walks you through cooking one step at a time, with timers
 - Shares a whole plan in a link, with no server involved
@@ -29,7 +31,9 @@ There is no server, account, tracker or running cost. Everything stays in your b
 
 ## How recipes work
 
-About 50 recipes are written by hand. Thousands more are built by rules in `js/generator.js`, which combine a dish, a protein, two vegetables and a sauce that suit each other. Amounts, steps, cooking times and safe temperatures follow from those parts. Tests check every possible recipe.
+About 60 recipes are written by hand. The rest are built by rules in `js/generator.js`: a dish, a protein, one or two vegetables, a sauce and a topping that suit each other. Amounts, steps, times and safe temperatures follow from those parts. That gives over 2,000 distinct dinners and hundreds of thousands of exact recipes, with nothing stored but a short id.
+
+A dish, protein and sauce that has been eaten stays away for two years. The tests simulate two years of dinners to prove it, for the default settings and for vegetarians. Strict diets and very short cooking times have fewer choices, so some dishes return sooner, oldest first.
 
 ## Prices are estimates
 

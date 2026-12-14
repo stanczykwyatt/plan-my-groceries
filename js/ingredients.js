@@ -31,20 +31,40 @@ const rows = {
   lemon: ['Lemon', P, 'ea', 1, 'each', 0.7, '', 20],
   avocado: ['Avocado', P, 'ea', 1, 'each', 1.1, '', 4],
   banana: ['Banana', P, 'ea', 1, 'each', 0.25, '', 5], // bls
+  greenbean: ['Green beans', P, 'oz', 12, '12 oz bag', 2.6, '', 6],
+  asparagus: ['Asparagus', P, 'oz', 16, '1 lb bunch', 3.6, '', 4],
+  cauliflower: ['Cauliflower', P, 'ea', 1, 'head', 3.3, '', 7],
+  eggplant: ['Eggplant', P, 'ea', 1, 'each', 1.9, '', 6],
+  kale: ['Kale', P, 'cup', 8, 'bunch', 1.9, '', 6],
+  bokchoy: ['Baby bok choy', P, 'oz', 12, '12 oz bag', 2.9, '', 5],
+  brussels: ['Brussels sprouts', P, 'oz', 16, '1 lb bag', 3.3, '', 8],
+  snappea: ['Snap peas', P, 'oz', 8, '8 oz bag', 3.0, '', 6],
+  redonion: ['Red onion', P, 'ea', 1, 'each', 1.1, '', 30],
+  jalapeno: ['Jalapeño', P, 'ea', 1, 'each', 0.2, 'spicy', 10],
+  basil: ['Fresh basil', P, 'cup', 1, 'small pack', 2.3, '', 5],
+  parsley: ['Fresh parsley', P, 'cup', 1.5, 'bunch', 1.2, '', 8],
   apple: ['Apple', P, 'ea', 1, 'each', 0.9, '', 25],
 
   // meat and fish
   chickenbreast: ['Chicken breast', M, 'lb', 1, 'per lb', 4.02, 'chicken', 2], // bls
   chickenthigh: ['Boneless chicken thighs', M, 'lb', 1, 'per lb', 3.9, 'chicken', 2],
   groundbeef: ['Ground beef', M, 'lb', 1, '1 lb pack', 6.76, 'beef', 2], // bls
+  groundturkey: ['Ground turkey', M, 'lb', 1, '1 lb pack', 5.3, 'turkey chicken', 2],
+  groundpork: ['Ground pork', M, 'lb', 1, '1 lb pack', 4.9, 'pork', 2],
+  steak: ['Flank or sirloin steak', M, 'lb', 1, 'per lb', 10.5, 'beef', 3],
+  smokedsausage: ['Smoked sausage', M, 'oz', 13, '13 oz pack', 4.6, 'pork beef soy', 10],
   porkchop: ['Pork chops', M, 'lb', 1, 'per lb', 4.23, 'pork', 3], // bls
   bacon: ['Bacon', M, 'slice', 12, '12 oz pack', 4.77, 'pork', 7], // bls
   sausage: ['Italian pork sausage', M, 'lb', 1, '1 lb pack', 5.2, 'pork', 2],
   salmon: ['Salmon fillet', M, 'lb', 1, 'per lb', 11.5, 'fish', 1],
 
   // deli and chilled
-  rotisserie: ['Rotisserie chicken', H, 'cup', 4, 'whole, cooked', 7.0, 'chicken', 3],
+  rotisserie: ['Rotisserie chicken', H, 'cup', 4, 'whole, cooked', 7.0, 'chicken soy dairy gluten', 3],
   tofu: ['Extra firm tofu', H, 'oz', 14, '14 oz block', 2.3, 'soy', 5],
+  tempeh: ['Tempeh', H, 'oz', 8, '8 oz pack', 3.2, 'soy gluten', 7],
+  plantground: ['Plant based ground', H, 'lb', 1, '1 lb pack', 7.5, 'soy gluten', 4],
+  paneer: ['Paneer', H, 'oz', 12, '12 oz block', 6.0, 'dairy', 7],
+  halloumi: ['Halloumi', H, 'oz', 8, '8 oz block', 6.5, 'dairy', 20],
   hummus: ['Hummus', H, 'cup', 1.25, '10 oz tub', 3.4, 'sesame beans', 6],
   pesto: ['Basil pesto', H, 'tbsp', 12, '6 oz jar', 3.7, 'dairy nuts', 6],
   gnocchi: ['Potato gnocchi', S, 'oz', 16, '16 oz pack', 2.6, 'gluten egg dairy', 0],
@@ -59,6 +79,8 @@ const rows = {
   parmesan: ['Grated parmesan', D, 'cup', 1.5, '5 oz tub', 3.6, 'dairy', 45],
   feta: ['Crumbled feta', D, 'cup', 1, '5 oz tub', 3.6, 'dairy', 7],
   yogurt: ['Plain Greek yogurt', D, 'cup', 4, '32 oz tub', 5.0, 'dairy', 10],
+  sourcream: ['Sour cream', D, 'cup', 2, '16 oz tub', 2.6, 'dairy', 14],
+  cream: ['Heavy cream', D, 'cup', 2, '1 pint', 3.6, 'dairy', 10],
   creamcheese: ['Cream cheese', D, 'oz', 8, '8 oz block', 2.4, 'dairy', 12],
 
   // bread
@@ -71,7 +93,8 @@ const rows = {
 
   // pantry
   oil: ['Cooking oil', S, 'tbsp', 48, '24 oz bottle', 4.2, '', 0],
-  salt: ['Salt and black pepper', S, 'tsp', 60, 'set of shakers', 3.0, '', 0],
+  salt: ['Salt', S, 'tsp', 120, '26 oz box', 1.2, '', 0],
+  blackpepper: ['Black pepper', S, 'tsp', 24, 'shaker', 2.4, '', 0],
   flour: ['Flour', S, 'cup', 18, '5 lb bag', 2.63, 'gluten', 0], // bls
   sugar: ['Sugar', S, 'tbsp', 144, '4 lb bag', 3.73, '', 0], // bls
   honey: ['Honey', S, 'tbsp', 16, '12 oz bottle', 4.2, 'honey', 0],
@@ -86,6 +109,33 @@ const rows = {
   paprika: ['Smoked paprika', S, 'tsp', 24, 'spice jar', 1.8, '', 0],
   cinnamon: ['Cinnamon', S, 'tsp', 24, 'spice jar', 1.5, '', 0],
   flakes: ['Red pepper flakes', S, 'tsp', 24, 'spice jar', 1.5, 'spicy', 0],
+  garam: ['Garam masala', S, 'tsp', 24, 'spice jar', 2.4, '', 0],
+  coriander: ['Ground coriander', S, 'tsp', 24, 'spice jar', 1.8, '', 0],
+  oregano: ['Dried oregano', S, 'tsp', 24, 'spice jar', 1.5, '', 0],
+  sesameoil: ['Toasted sesame oil', S, 'tbsp', 10, '5 oz bottle', 3.6, 'sesame', 0],
+  sesameseed: ['Sesame seeds', S, 'tbsp', 12, 'small jar', 2.2, 'sesame', 0],
+  hoisin: ['Hoisin sauce', S, 'tbsp', 14, '8 oz bottle', 2.9, 'soy gluten sesame', 0],
+  gochujang: ['Gochujang (Korean chili paste)', S, 'tbsp', 16, '9 oz tub', 4.4, 'soy gluten spicy', 0],
+  miso: ['White miso', S, 'tbsp', 22, '13 oz tub', 4.6, 'soy gluten', 0],
+  fishsauce: ['Fish sauce', S, 'tbsp', 14, '7 oz bottle', 3.2, 'fish shellfish', 0],
+  redcurry: ['Red curry paste', S, 'tbsp', 8, '4 oz jar', 3.3, 'spicy shellfish fish', 0],
+  tahini: ['Tahini', S, 'tbsp', 28, '16 oz jar', 6.0, 'sesame', 0],
+  chipotle: ['Chipotle peppers in adobo', S, 'tbsp', 12, '7 oz can', 2.3, 'spicy gluten', 0],
+  enchilada: ['Red enchilada sauce', S, 'cup', 1.25, '10 oz can', 1.9, 'gluten', 0],
+  balsamic: ['Balsamic vinegar', S, 'tbsp', 32, '16 oz bottle', 3.2, '', 0],
+  worcestershire: ['Worcestershire sauce', S, 'tbsp', 20, '10 oz bottle', 2.4, 'fish gluten soy', 0],
+  maple: ['Maple syrup', S, 'tbsp', 16, '8 oz bottle', 5.5, '', 0],
+  cornstarch: ['Cornstarch', S, 'tbsp', 48, '16 oz box', 1.6, '', 0],
+  tomatopaste: ['Tomato paste', S, 'tbsp', 10, '6 oz can', 1.0, '', 0],
+  olives: ['Pitted olives', S, 'cup', 1.2, '6 oz jar', 2.7, '', 0],
+  capers: ['Capers', S, 'tbsp', 8, '3.5 oz jar', 2.6, '', 0],
+  sundried: ['Sun dried tomatoes in oil', S, 'cup', 1, '8 oz jar', 4.0, '', 0],
+  peanuts: ['Roasted peanuts', S, 'cup', 3, '16 oz jar', 3.0, 'nuts', 0],
+  couscous: ['Couscous', S, 'cup', 1.6, '10 oz box', 2.3, 'gluten', 0],
+  quinoa: ['Quinoa', S, 'cup', 2, '12 oz bag', 3.6, '', 0],
+  orzo: ['Orzo', S, 'oz', 16, '1 lb box', 1.7, 'gluten', 0],
+  ricenoodles: ['Rice noodles', S, 'oz', 8, '8 oz box', 2.4, '', 0],
+  eggnoodles: ['Egg noodles', S, 'oz', 12, '12 oz bag', 2.2, 'gluten egg', 0],
   rice: ['Long grain white rice', S, 'cup', 4.5, '2 lb bag', 2.23, '', 0], // bls
   spaghetti: ['Spaghetti', S, 'oz', 16, '1 lb box', 1.4, 'gluten', 0], // bls
   penne: ['Penne or other short pasta', S, 'oz', 16, '1 lb box', 1.4, 'gluten', 0], // bls
@@ -102,7 +152,7 @@ const rows = {
   coconutmilk: ['Canned coconut milk', S, 'can', 1, '13.5 oz can', 2.2, '', 0],
   broth: ['Vegetable broth', S, 'cup', 4, '32 oz carton', 2.1, '', 0],
   salsa: ['Mild salsa', S, 'cup', 2, '16 oz jar', 2.8, '', 0],
-  bbq: ['Barbecue sauce', S, 'cup', 1.5, '18 oz bottle', 2.2, 'gluten soy', 0],
+  bbq: ['Barbecue sauce', S, 'cup', 1.5, '18 oz bottle', 2.2, 'gluten soy fish', 0],
   hotsauce: ['Sriracha or hot sauce', S, 'tbsp', 18, '9 oz bottle', 3.0, 'spicy', 0],
   peanutbutter: ['Peanut butter', S, 'tbsp', 28, '16 oz jar', 2.6, 'nuts', 0],
   chips: ['Tortilla chips', S, 'oz', 12, '12 oz bag', 3.0, '', 0],
@@ -113,6 +163,7 @@ const rows = {
   corn: ['Frozen corn', F, 'cup', 2.5, '12 oz bag', 1.5, '', 0],
   stirfryveg: ['Frozen stir fry vegetables', F, 'cup', 4, '16 oz bag', 2.4, '', 0],
   berries: ['Frozen berries', F, 'cup', 3, '16 oz bag', 4.2, '', 0],
+  edamame: ['Frozen shelled edamame', F, 'cup', 2.5, '12 oz bag', 2.6, 'soy beans', 0],
   shrimp: ['Frozen peeled shrimp', F, 'lb', 1, '1 lb bag', 8.5, 'shellfish', 0],
   whitefish: ['Frozen white fish fillets', F, 'lb', 1, '1 lb bag', 6.8, 'fish', 0],
   meatballs: ['Frozen meatballs', F, 'ea', 26, '26 oz bag', 7.0, 'beef pork gluten dairy egg soy', 0],
@@ -126,8 +177,8 @@ export const INGREDIENTS = Object.fromEntries(Object.entries(rows).map(([id, r])
 // What people usually already own, grouped the way they think about it.
 export const BASICS = [
   { id: 'oil', label: 'Cooking oil', items: ['oil'] },
-  { id: 'salt', label: 'Salt and pepper', items: ['salt'] },
-  { id: 'spices', label: 'Common spices', items: ['chilipowder', 'cumin', 'curry', 'italian', 'paprika', 'cinnamon', 'flakes'] },
+  { id: 'salt', label: 'Salt and pepper', items: ['salt', 'blackpepper'] },
+  { id: 'spices', label: 'Common spices', items: ['chilipowder', 'cumin', 'curry', 'italian', 'paprika', 'cinnamon', 'flakes', 'oregano'] },
   { id: 'butter', label: 'Butter', items: ['butter'] },
   { id: 'rice', label: 'Rice', items: ['rice'] },
   { id: 'pasta', label: 'Pasta', items: ['spaghetti', 'penne'] },

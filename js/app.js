@@ -1,6 +1,6 @@
 import { INGREDIENTS, BASICS, AISLES } from './ingredients.js';
-import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, ownedItems, isClub, freezeFirst, learnLevel, believable, recipeById, recipeTags, allowedRecipes } from './planner.js';
-import { quantity, money, packLabel, nextDays, dayName, dayLabel, dateOf, duration } from './format.js';
+import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, ownedItems, inStock, leftovers, fitting, isClub, freezeFirst, learnLevel, believable, recipeById, recipeTags } from './planner.js';
+import { quantity, fill, money, packLabel, nextDays, dayName, dayLabel, dateOf, duration } from './format.js';
 import { storesIn, deliveryFor, deliveryChoices, findLink, HOMES, MEMBERSHIPS } from './places.js';
 import { loadDeals, dealsNear, dealsEnd } from './deals.js';
 import { h, morph, countTo } from './dom.js';
@@ -10,16 +10,20 @@ import { toLink, fromHash } from './share.js';
 import { load, save, forget } from './store.js';
 
 const LIKES = [['comfort', 'Comfort food', 'burger'], ['italian', 'Italian', 'pasta'], ['mexican', 'Mexican', 'tacos'], ['asian', 'Stir fries and noodles', 'noodles'], ['mediterranean', 'Mediterranean', 'salad'], ['indian', 'Curries', 'curry']];
-const EFFORTS = [[1, 'Barely any', 'Wraps, melts and one pot meals. Most take 15 minutes or less.', 'sandwich'], [2, 'A normal amount', 'About 20 to 45 minutes, with simple steps.', 'tray'], [3, 'I like to cook', 'Adds bigger meals that take up to an hour.', 'chili']];
+const FANCY = [['Keep it simple', 'One vegetable, everyday sauces and few ingredients.'], ['A little extra', 'Two vegetables, better sauces and something fresh on top.'], ['Go all out', 'Bigger flavors, more toppings and weekend style dishes.']];
+const TIMES = [10, 15, 20, 25, 30, 40, 50, 0];
 const GEAR = [['stove', 'Stove'], ['oven', 'Oven'], ['microwave', 'Microwave'], ['airfryer', 'Air fryer'], ['slowcooker', 'Slow cooker'], ['pan', 'Frying pan'], ['pot', 'Pot'], ['sheet', 'Baking sheet']];
 const MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner']];
 const DEFAULTS = {
-  store: null, storeName: '', people: 2, weekdays: [], days: [], meals: ['d'], likes: [], avoid: [], effort: 2,
+  store: null, storeName: '', people: 2, weekdays: [], days: [], meals: ['d'], likes: [], avoid: [], fancy: 2, time: 40,
   gear: ['stove', 'oven', 'microwave', 'pan', 'pot', 'sheet'], basics: ['oil', 'salt'], budget: null,
   zip: '', method: 'store', member: [], deals: {}, dealsEnd: '',
 };
 
 let state = load();
+// A plan saved by an older version may use recipes that no longer exist.
+if (state.plan && !state.plan.slots.every(x => recipeById(x.recipe))) state.plan = null;
+state.history = state.history.filter(([id]) => recipeById(id));
 let a = freshAnswers();
 let tab = 'meals', skips = {}, editing = null, flash = null, round = 0;
 const app = document.getElementById('app'), live = document.getElementById('live');
@@ -100,7 +104,7 @@ const STEPS = [
 ];
 function noMeals() {
   const none = missingMeals(a).map(m => MEALS.find(x => x[0] === m)[1].toLowerCase());
-  return none.length ? `We have no ${none.join(' or ')} recipes that fit. Try more effort, add something to cook with, or leave fewer foods out.` : '';
+  return none.length ? `We have no ${none.join(' or ')} recipes that fit. Allow more time, add something to cook with, or leave fewer foods out.` : '';
 }
 
 function quiz(n) {
@@ -185,19 +189,27 @@ function tasteStep() {
   ];
 }
 
+function slider({ k, label, min, max, value, text, note, ends, pick }) {
+  return h('fieldset', { class: 'slide' }, h('legend', {}, h('label', { for: k }, label)),
+    h('output', { for: k }, h('b', {}, text), note && h('span', {}, note)),
+    h('input', { id: k, type: 'range', min, max, step: 1, value, 'data-k': k, 'aria-valuetext': text, oninput: e => pick(Number(e.target.value)) }),
+    h('div', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, ends[0]), h('span', {}, ends[1])));
+}
+
 function cookStep() {
-  const n = allowedRecipes(a).length;
+  const n = fitting(a).count, at = TIMES.indexOf(a.time);
   return [
-    group('Effort', null, EFFORTS.map(([id, label, note, photo]) => choice({ k: 'effort' + id, type: 'radio', name: 'effort', on: a.effort === id, label, note, photo, pick: () => set({ effort: id }) }))),
+    slider({ k: 'fancy', label: 'How simple?', min: 1, max: 3, value: a.fancy, text: FANCY[a.fancy - 1][0], note: FANCY[a.fancy - 1][1], ends: ['Simple', 'Fancy'], pick: v => set({ fancy: v }) }),
+    slider({ k: 'time', label: 'How much time?', min: 0, max: TIMES.length - 1, value: at < 0 ? 5 : at, text: a.time ? `Up to ${a.time} minutes` : 'Any amount of time', ends: ['10 min', 'No limit'], pick: v => set({ time: TIMES[v] }) }),
     group('What do you have?', null, GEAR.map(([id, label]) => choice({ k: 'gear' + id, on: a.gear.includes(id), label, pick: () => set({ gear: toggle(a.gear, id) }) }))),
-    h('p', { class: 'hint' }, `${n.toLocaleString('en-US')} recipe${n === 1 ? ' fits' : 's fit'} your answers.`),
+    h('p', { class: 'hint', role: 'status' }, n ? `${n.toLocaleString('en-US')} recipe${n === 1 ? ' fits' : 's fit'} your answers.` : ''),
   ];
 }
 
 // Real costs for these exact answers, worked out in the background.
 let worker = null, costs = null, costsFor = '';
 function findCosts() {
-  const { budget, ...rest } = a, key = JSON.stringify([rest, state.prefs]);
+  const { budget, ...rest } = a, key = JSON.stringify([rest, state.prefs, state.stock]);
   if (key === costsFor) return;
   costsFor = key; costs = null;
   try {
@@ -206,7 +218,7 @@ function findCosts() {
       worker.onmessage = ({ data }) => { if (data.key === costsFor) { costs = data; if (shown === 's5') draw(); } };
       worker.onerror = () => { costs = { least: null }; if (shown === 's5') draw(); };
     }
-    worker.postMessage({ key, fee: feeFor(a, 100), answers: rest, prefs: state.prefs });
+    worker.postMessage({ key, fee: feeFor(a, 100), answers: rest, prefs: state.prefs, have: [...haveFor(a)], history: pastMeals(), today: today() });
   } catch { costs = { least: null }; }
 }
 const roundUp = n => Math.ceil(n / 5) * 5;
@@ -242,6 +254,16 @@ function moneyStep() {
 const feeFor = (x, total) => (x.method === 'delivery' && deliveryFor(x.store, total, x.member).fee) || 0;
 const foodOnly = x => x.budget ? { ...x, budget: Math.max(1, x.budget - feeFor(x, x.budget)) } : x;
 
+// Things ticked in the quiz, plus shelf goods left from earlier plans.
+const haveFor = x => new Set([...ownedItems(x), ...inStock(state.stock)]);
+// Meals whose day has come count as eaten. A plan thrown away before then doesn't.
+const pastMeals = () => [...state.history, ...(state.plan ? state.plan.slots.filter(x => x.date <= today()).map(x => [x.recipe, x.date]) : [])];
+function finishPlan() {
+  if (!state.plan) return;
+  if (state.plan.slots.some(x => x.date <= today())) state.stock = leftovers(currentCart(), state.stock);
+  state.history = pastMeals().slice(-2300);
+}
+
 function build() {
   const button = app.querySelector('[data-k="next"]');
   if (button.disabled) return;
@@ -250,10 +272,11 @@ function build() {
   setTimeout(() => {
     // A page left open past midnight would otherwise plan for yesterday.
     a = freshAnswers();
-    const slots = makePlan(foodOnly(a), { prefs: state.prefs, recent: state.recent, today: today() });
+    const slots = makePlan(foodOnly(a), { prefs: state.prefs, recent: state.recent, history: pastMeals(), have: haveFor(a), today: today() });
     if (!slots) { button.disabled = false; button.textContent = 'Make my plan'; draw(); say(STEPS.map(x => x.ready()).find(Boolean) || ''); return; }
     state.answers = a;
-    state.plan = { answers: a, slots, checked: [], have: {} };
+    finishPlan();
+    state.plan = { answers: a, slots, checked: [], have: {}, stock: state.stock };
     remember(slots);
     tab = 'meals'; skips = {};
     save(state);
@@ -266,7 +289,9 @@ const remember = slots => { state.recent = [...new Set([...slots.map(x => x.reci
 /* ---------- results ---------- */
 
 function ownedNow() {
-  const own = ownedItems(state.plan.answers);
+  const p = state.plan, own = ownedItems(p.answers);
+  // Leftovers only count if there is enough for this plan.
+  if (p.stock) for (const i of buildCart(p.slots.map(s => s.recipe), p.answers, state.prefs, own).items) if ((p.stock[i.id] || 0) >= i.need * 0.95) own.add(i.id);
   for (const [id, yes] of Object.entries(state.plan.have)) yes ? own.add(id) : own.delete(id);
   return own;
 }
@@ -303,7 +328,7 @@ function remix() {
   const old = state.plan.answers;
   const days = old.days[0] < today() ? nextDays().filter(d => old.weekdays.includes(dateOf(d).getDay())) : old.days;
   const answers = { ...old, days };
-  const slots = makePlan(foodOnly(answers), { prefs: state.prefs, recent: state.plan.slots.map(x => x.recipe), have: ownedNow(), today: today() });
+  const slots = makePlan(foodOnly(answers), { prefs: state.prefs, recent: state.plan.slots.map(x => x.recipe), history: state.history, have: ownedNow(), today: today() });
   if (!slots) return;
   remember(slots);
   skips = {}; flash = 'all'; round++;
@@ -341,7 +366,8 @@ function mealList() {
     const about = duration(r.mins) + (r.mins > 120 ? ', mostly hands off' : '');
     const note = [frozen.length && `Freeze the ${frozen.map(f => f.name.toLowerCase()).join(' and ')} when you get home. Move it to the fridge the day before.`, r.ahead].filter(Boolean).join(' ');
     const items = Object.entries(r.uses).map(([id, n]) => [quantity(id, n * answers.people / 4), recipeName(id)]);
-    const open = () => openRecipe({ ...r, about, note, items, photo: photos[i] }, { liked: () => rating(r.id), rate: v => { if (rating(r.id) !== v) { setRating(r.id, v); draw(); toast(v === 1 ? "Nice. We'll pick more like it." : "Got it, we won't pick that again."); } } });
+    const steps = r.steps.map(t => fill(t, answers.people));
+    const open = () => openRecipe({ ...r, steps, about, note, items, photo: photos[i] }, { liked: () => rating(r.id), rate: v => { if (rating(r.id) !== v) { setRating(r.id, v); draw(); toast(v === 1 ? "Nice. We'll pick more like it." : "Got it, we won't pick that again."); } } });
     return h('article', { class: 'meal' + (flash === i || flash === 'all' ? ' fresh' : ''), 'data-k': `meal${i}-${x.recipe}-${round}` },
       h('button', { class: 'card', 'data-k': 'open' + i, onclick: open },
         h('span', { class: 'shot' }, picture(photos[i]), h('span', { class: 'when' }, when)),
@@ -351,7 +377,7 @@ function mealList() {
         h('button', { class: 'plain', 'data-k': 'like' + i, 'aria-pressed': String(rating(r.id) === 1), 'aria-label': `Like ${r.name}`, onclick: () => rate(i, 1) }, rating(r.id) === 1 ? 'Liked' : 'Like'),
         h('button', { class: 'plain', 'data-k': 'not' + i, 'aria-label': `Never pick ${r.name}`, onclick: () => rate(i, -1) }, 'Not for us'),
         h('button', { class: 'plain', 'data-k': 'swap' + i, 'aria-label': `Swap ${r.name}`, onclick: () => swap(i) }, 'Swap')),
-      h('div', { class: 'paper' }, h('ul', {}, items.map(([n, name]) => h('li', {}, `${n} ${name}`))), h('ol', {}, r.steps.map(t => h('li', {}, t)))));
+      h('div', { class: 'paper' }, h('ul', {}, items.map(([n, name]) => h('li', {}, `${n} ${name}`))), h('ol', {}, steps.map(t => h('li', {}, t)))));
   }));
 }
 
@@ -361,9 +387,9 @@ const recipeName = id => { const n = INGREDIENTS[id].name.toLowerCase(); return 
 function swap(i, lead = '') {
   const p = state.plan, old = p.slots[i].recipe, was = currentCart(), before = was.total;
   let skip = [...(skips[i] || []), old];
-  let slots = swapMeal(p.slots, i, foodOnly(p.answers), { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() });
+  let slots = swapMeal(p.slots, i, foodOnly(p.answers), { prefs: state.prefs, skip, history: state.history, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() });
   // Been through them all: start the rotation again.
-  if (!slots) { skip = [old]; slots = swapMeal(p.slots, i, foodOnly(p.answers), { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() }); }
+  if (!slots) { skip = [old]; slots = swapMeal(p.slots, i, foodOnly(p.answers), { prefs: state.prefs, skip, history: state.history, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() }); }
   if (!slots) { say('Nothing else fits your answers for this meal.'); toast('Nothing else fits your answers for this meal.'); return; }
   skips[i] = skip;
   flash = i;
@@ -404,7 +430,7 @@ function cartList(cart) {
     h('p', { class: 'total' }, h('span', {}, 'Estimated total'), h('b', {}, money(cart.total))),
     h('p', { class: 'hint' }, 'Wrong price? Tap it to fix it. We will remember it for this store.'),
     own.length > 0 && [h('h2', {}, 'Make sure you have enough'), h('ul', { class: 'lines own' }, own.map(i => h('li', {},
-      h('span', {}, INGREDIENTS[i.id].name, h('small', {}, 'You need ' + quantity(i.id, i.need))),
+      h('span', {}, INGREDIENTS[i.id].name, h('small', {}, `You need ${quantity(i.id, i.need)}${p.stock?.[i.id] && !ownedItems(p.answers).has(i.id) ? ', left from before' : ''}`)),
       h('button', { class: 'plain small', 'data-k': 'need' + i.id, 'aria-label': `Add ${INGREDIENTS[i.id].name} to the cart`, onclick: () => mark(i.id, false) }, 'Buy it'))))],
     spare.length > 0 && h('details', {}, h('summary', {}, 'What will be left over'), h('ul', { class: 'spare' }, spare.map(i => h('li', {}, `${INGREDIENTS[i.id].name}: ${quantity(i.id, i.left)}`)))),
     receipt(cart));

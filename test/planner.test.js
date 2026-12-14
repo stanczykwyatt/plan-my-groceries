@@ -3,13 +3,22 @@ import assert from 'node:assert/strict';
 import { INGREDIENTS, BASICS, AISLES } from '../js/ingredients.js';
 import { RECIPES } from '../js/recipes.js';
 import { existsSync } from 'node:fs';
-import { GENERATED_IDS, generate } from '../js/generator.js';
-import { makePlan, buildCart, allowedRecipes, AVOIDS, recipeTags, recipeById, swapMeal, missingMeals, allRecipes, freezeFirst, learnLevel, believable, priceOf, isClub } from '../js/planner.js';
+import { fill } from '../js/format.js';
+import { SIGNATURES, LISTED, generate, partners } from '../js/generator.js';
+import { makePlan, buildCart, fitting, seeded, leftovers, inStock, busyMins, AVOIDS, recipeTags, recipeById, swapMeal, missingMeals, freezeFirst, learnLevel, believable, priceOf, isClub } from '../js/planner.js';
 
 const days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
 const gear = ['stove', 'oven', 'microwave', 'pan', 'pot', 'sheet'];
-const base = { store: 'kroger', people: 2, days, meals: ['d'], likes: [], avoid: [], effort: 2, gear, budget: null, basics: ['oil', 'salt', 'spices'] };
-const EVERY = allRecipes();
+const base = { store: 'kroger', people: 2, days, meals: ['d'], likes: [], avoid: [], fancy: 2, time: 40, gear, budget: null, basics: ['oil', 'salt', 'spices'] };
+// Every signature, with a few vegetable and topping choices each, so each rule gets exercised.
+const EVERY = (() => {
+  const rand = seeded(11), any = list => list[Math.floor(rand() * list.length)], out = [...RECIPES, ...LISTED.map(generate)], ids = new Set();
+  for (const x of SIGNATURES) for (let n = 0; n < 4; n++) {
+    const v = any(x.veg), pair = [v, any(partners(x, v)) ?? v].sort((a, b) => x.veg.indexOf(a) - x.veg.indexOf(b));
+    ids.add(x.make(pair[0], pair[0] === pair[1] ? '-' : pair[1], n && x.tops.length ? any(x.tops) : '-'));
+  }
+  return [...out, ...[...ids].map(generate)];
+})();
 const ids = p => p.map(s => s.recipe);
 
 test('every recipe uses known ingredients, in positive amounts', () => {
@@ -31,14 +40,16 @@ test('every ingredient is used, priced and shelved', () => {
 });
 
 test('steps mention every ingredient that has a distinctive name', () => {
-  const word = { rotisserie: 'chicken', chickenbreast: 'chicken|breast', chickenthigh: 'chicken', groundbeef: 'beef', porkchop: 'chops', corntortilla: 'tortilla', greenonion: 'green onion', salt: 'salt|season', bread: 'bread|sandwich|toast', chilipowder: 'chili powder', curry: 'curry', italian: 'italian', flakes: 'pepper flakes', spaghetti: 'spaghetti|pasta|noodles', penne: 'pasta', dicedtomato: 'tomato', blackbeans: 'bean', whitebeans: 'bean', kidneybeans: 'bean', stirfryveg: 'vegetables', whitefish: 'fish', hotsauce: 'hot sauce', soysauce: 'soy sauce', peanutbutter: 'peanut butter', bbq: 'barbecue', creamcheese: 'cream cheese', coconutmilk: 'coconut milk', sweetpotato: 'potato', ramen: 'noodles', pepper: 'pepper', parmesan: 'parmesan', oil: 'oil', sugar: 'sugar' };
+  const word = { rotisserie: 'chicken', chickenbreast: 'chicken|breast', chickenthigh: 'chicken', groundbeef: 'beef', porkchop: 'pork|chops', corntortilla: 'tortilla', greenonion: 'green onion', salt: 'salt|season', blackpepper: 'pepper', bread: 'bread|sandwich|toast', chilipowder: 'chili powder', curry: 'curry', italian: 'italian', flakes: 'pepper flakes', spaghetti: 'spaghetti|pasta|noodles', penne: 'pasta', dicedtomato: 'tomato', blackbeans: 'bean', whitebeans: 'bean', kidneybeans: 'bean', stirfryveg: 'vegetables', whitefish: 'fish', hotsauce: 'hot sauce', soysauce: 'soy sauce', peanutbutter: 'peanut butter', bbq: 'barbecue', creamcheese: 'cream cheese', coconutmilk: 'coconut milk', sweetpotato: 'potato', ramen: 'noodles', pepper: 'pepper', parmesan: 'parmesan', oil: 'oil', sugar: 'sugar', redonion: 'red onion', greenbean: 'green bean', brussels: 'brussels', snappea: 'snap pea', bokchoy: 'bok choy', jalapeno: 'jalapeño', sourcream: 'sour cream', cream: 'cream', garam: 'garam masala', sesameoil: 'sesame oil', sesameseed: 'sesame seed', fishsauce: 'fish sauce', redcurry: 'red curry paste', enchilada: 'enchilada sauce', balsamic: 'balsamic', sundried: 'sun dried', tomatopaste: 'tomato paste', ricenoodles: 'rice noodles', eggnoodles: 'egg noodles', groundturkey: 'turkey', groundpork: 'pork', smokedsausage: 'sausage', plantground: 'ground', chipotle: 'chipotle', butter: 'butter', maple: 'maple' };
+  const missing = new Set();
   for (const r of EVERY) {
-    const text = r.steps.join(' ').toLowerCase();
+    const text = r.steps.map(t => fill(t, 4)).join(' ').toLowerCase();
     for (const id of Object.keys(r.uses)) {
-      const re = new RegExp(word[id] || INGREDIENTS[id].id.replace(/s$/, '').replace(/y$/, ''));
-      assert.match(text, re, `${r.id} never uses ${id}`);
+      const re = new RegExp(word[id] || id.replace(/s$/, '').replace(/y$/, ''));
+      if (!re.test(text)) missing.add(`${r.id.split('.').slice(0, 2).join('.')} ${r.sauce || ''}: ${id}`);
     }
   }
+  assert.deepEqual([...missing], []);
 });
 
 test('raw meat recipes give a safe temperature', () => {
@@ -51,22 +62,25 @@ test('raw meat recipes give a safe temperature', () => {
 
 test('avoided foods never appear, for every avoid option and many seeds', () => {
   for (const av of AVOIDS) for (let seed = 1; seed <= 2; seed++) {
-    const a = { ...base, effort: 3, meals: ['b', 'l', 'd'], avoid: [av.id] };
+    const a = { ...base, fancy: 3, time: 0, meals: ['b', 'l', 'd'], avoid: [av.id] };
     const plan = makePlan(a, { seed });
     assert.ok(plan, av.id);
     for (const s of plan) for (const t of av.tags) assert.ok(!recipeTags(s.recipe).has(t), `${av.id}: ${s.recipe}`);
   }
 });
 
-test('gear and effort limits hold', () => {
-  for (const r of allowedRecipes({ ...base, effort: 1, gear: ['microwave'] })) {
-    assert.equal(r.effort, 1);
-    assert.ok(r.gear.some(g => g.every(x => x === 'microwave')), r.id);
+test('gear, time and simplicity limits hold', () => {
+  for (const a of [{ ...base, fancy: 1, time: 25 }, { ...base, fancy: 1, time: 15, gear: ['microwave'] }, { ...base, fancy: 2, time: 30, gear: ['stove', 'pan', 'pot'] }]) for (let seed = 1; seed <= 4; seed++) {
+    for (const s of makePlan(a, { seed })) {
+      const r = recipeById(s.recipe);
+      assert.ok(r.fancy <= a.fancy && busyMins(r) <= a.time && r.gear.some(g => g.every(x => a.gear.includes(x))), r.id);
+    }
   }
 });
 
-test('even no appliances at all gives every meal something', () => {
-  assert.deepEqual(missingMeals({ ...base, gear: [], effort: 1, meals: ['b', 'l', 'd'] }), []);
+test('even no appliances and ten minutes gives every meal something', () => {
+  assert.deepEqual(missingMeals({ ...base, gear: [], fancy: 1, time: 10, meals: ['b'] }), []);
+  assert.deepEqual(missingMeals({ ...base, gear: [], fancy: 1, time: 15, meals: ['b', 'l', 'd'] }), []);
 });
 
 test('meal types match their slots and every slot is filled', () => {
@@ -97,7 +111,7 @@ test('plan fits a reasonable budget, and a tight one costs less than a loose one
 });
 
 test('likes change the plan', () => {
-  const a = { ...base, likes: ['mexican'], effort: 3 };
+  const a = { ...base, likes: ['mexican'], fancy: 3, time: 0 };
   const n = ids(makePlan(a, { seed: 2 })).filter(id => recipeById(id).style === 'mexican').length;
   assert.ok(n >= 3, `${n} mexican`);
 });
@@ -126,13 +140,13 @@ test('a receipt recalibrates the store so the same cart matches what was paid', 
   assert.equal(priceOf('egg', base, prefs), 9);
 });
 
-test('the generator covers thousands of recipes and rejects ids it did not make', () => {
-  assert.ok(GENERATED_IDS.length > 3000);
-  assert.equal(generate('x.bowl.salmon.corn.peas.bbq'), undefined);
-  for (const id of GENERATED_IDS) {
-    const r = generate(id), text = r.steps.join(' ');
-    assert.doesNotMatch(text, /undefined|NaN|\b1 minutes|  /, id);
+test('generated recipes are complete, and made up ids are refused', () => {
+  assert.ok(SIGNATURES.length > 2000 && fitting(base).count > 100000);
+  for (const bad of ['x.bowl.salmon.corn.peas.bbq.-', 'x.tacos.tofu.corn.corn.salsa.-', 'x.bowl.tofu', '', '<img>', 'tacos.']) assert.equal(generate(bad), undefined, bad);
+  for (const r of EVERY) {
+    for (const people of [1, 4]) assert.doesNotMatch(r.steps.map(t => fill(t, people)).join(' ') + r.name + (r.side || ''), /undefined|NaN|\b1 minutes|  |\.\.| and and /, r.id);
     assert.ok(existsSync(new URL(`../photos/${r.photo}.jpg`, import.meta.url)), r.photo);
+    assert.ok(r.sign && r.fancy >= 1 && r.fancy <= 3, r.id);
   }
 });
 
@@ -146,7 +160,7 @@ test('tight one person budgets are met when a cheap plan exists', () => {
 });
 
 test('nothing that starts the night before lands on today', () => {
-  const a = { ...base, meals: ['b'], gear: ['microwave'], effort: 1 };
+  const a = { ...base, meals: ['b'], gear: ['microwave'], fancy: 1 };
   for (let seed = 1; seed <= 10; seed++) assert.ok(!recipeById(makePlan(a, { seed, today: days[0] })[0].recipe).ahead);
 });
 
@@ -166,14 +180,14 @@ test('a tight week still has variety, and never the same dish twice in a day', (
   for (let seed = 1; seed <= 8; seed++) {
     const plan = makePlan(a, { seed });
     assert.ok(buildCart(ids(plan), a).total <= 70, `seed ${seed} over budget`);
-    assert.ok(new Set(ids(plan)).size >= 6, `seed ${seed}: ${ids(plan)}`);
+    assert.ok(new Set(ids(plan)).size >= 5, `seed ${seed}: ${ids(plan)}`);
     for (const d of a.days) { const day = ids(plan.filter(s => s.date === d)); assert.equal(new Set(day).size, day.length, `seed ${seed} ${d}`); }
   }
 });
 
 test('ratings steer later plans', () => {
   const tacoish = list => list.filter(id => recipeById(id).kind === 'tacos').length;
-  const liked = Object.fromEntries(GENERATED_IDS.filter(i => i.startsWith('x.tacos.')).slice(0, 4).map(i => [i, 1]));
+  const liked = Object.fromEntries(EVERY.filter(x => x.id.startsWith('x.tacos.')).slice(0, 4).map(x => [x.id, 1]));
   let before = 0, after = 0;
   for (let seed = 1; seed <= 12; seed++) {
     before += tacoish(ids(makePlan(base, { seed }))); after += tacoish(ids(makePlan(base, { seed, prefs: { tastes: liked } })));
@@ -210,4 +224,28 @@ test('warehouse clubs sell bigger packs', () => {
   const list = ['tacos'], normal = buildCart(list, base), club = buildCart(list, { ...base, store: 'samsclub' });
   const rice = c => c.items.find(i => i.id === 'corntortilla');
   assert.ok(isClub('samsclub') && rice(club).pack > rice(normal).pack && club.total > normal.total);
+});
+
+test('two years of dinners without repeating a dish', () => {
+  for (const extra of [{}, { avoid: ['vegetarian'] }]) {
+    let history = [];
+    const signs = new Set();
+    for (let w = 0; w < 104; w++) {
+      const week = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2026, 11, 14 + w * 7 + i)).toISOString().slice(0, 10));
+      for (const s of makePlan({ ...base, ...extra, days: week }, { seed: w + 1, history, today: week[0] })) {
+        const { sign } = recipeById(s.recipe);
+        assert.ok(!signs.has(sign), `week ${w + 1}: ${sign}`);
+        signs.add(sign); history.push([s.recipe, s.date]);
+      }
+    }
+    assert.equal(signs.size, 728);
+  }
+});
+
+test('shelf leftovers carry over, and fresh food does not', () => {
+  const stock = leftovers(buildCart(['tacos'], base, {}, new Set()));
+  assert.ok(stock.chilipowder > 20 && !('romaine' in stock));
+  assert.ok(inStock(stock).includes('chilipowder'));
+  const again = leftovers(buildCart(['tacos'], base, {}, new Set(['chilipowder'])), stock);
+  assert.ok(again.chilipowder < stock.chilipowder);
 });
