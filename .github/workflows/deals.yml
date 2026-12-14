@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -22,9 +23,13 @@ jobs:
           node-version: 24
       - run: node --test test/deals.test.js
       - name: Save if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git diff --quiet data/deals.json && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update weekly deals" data/deals.json
           git push
+          # Pushes made by a workflow do not republish the site by themselves.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

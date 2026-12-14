@@ -1,5 +1,7 @@
 # Plan My Groceries
 
+**[Open the app](https://stanczykwyatt.github.io/plan-my-groceries/)**
+
 Answer five quick questions. Get a grocery list with estimated prices, and recipes that use what you buy.
 
 1. Where are you shopping?
