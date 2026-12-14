@@ -44,14 +44,14 @@ export function morph(old, next) {
   while (at) { const gone = at; at = at.nextSibling; gone.remove(); }
 }
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 let last = null, run = 0;
 /** Roll a "$47" price from the last one shown to the new one. */
 export function countTo(el) {
   if (!el) { last = null; return; }
   const to = Number(el.textContent.slice(1)), from = last ?? 0, mine = ++run;
   last = to;
-  if (from === to || calm.matches || document.hidden) return;
+  if (from === to || calm?.matches || document.hidden) return;
   const start = performance.now();
   const tick = now => {
     if (mine !== run || !el.isConnected) return;

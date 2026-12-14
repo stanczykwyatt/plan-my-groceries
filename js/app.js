@@ -1,8 +1,11 @@
 import { INGREDIENTS, BASICS, AISLES } from './ingredients.js';
-import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, ownedItems, freezeFirst, learnLevel, believable, recipeById, allowedRecipes } from './planner.js';
+import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, ownedItems, freezeFirst, learnLevel, believable, recipeById, recipeTags, allowedRecipes } from './planner.js';
 import { quantity, money, packLabel, nextDays, dayName, dayLabel, dateOf, duration } from './format.js';
 import { storesAroundMe } from './area.js';
 import { h, morph, countTo } from './dom.js';
+import { photosFor } from './photos.js';
+import { openRecipe } from './cook.js';
+import { toLink, fromHash } from './share.js';
 import { load, save, forget } from './store.js';
 
 const LIKES = [['comfort', 'Comfort food', 'burger'], ['italian', 'Italian', 'pasta'], ['mexican', 'Mexican', 'tacos'], ['asian', 'Stir fries and noodles', 'noodles'], ['mediterranean', 'Mediterranean', 'salad'], ['indian', 'Curries', 'curry']];
@@ -16,7 +19,7 @@ const DEFAULTS = {
 
 let state = load();
 let a = freshAnswers();
-let around = null, aroundNote = '', tab = 'meals', openMeals = new Set(), skips = {}, editing = null, flash = null, round = 0;
+let around = null, aroundNote = '', tab = 'meals', skips = {}, editing = null, flash = null, round = 0;
 const app = document.getElementById('app'), live = document.getElementById('live');
 
 // Saved answers come back, but "Saturday" has to mean the coming Saturday.
@@ -33,6 +36,7 @@ const toggle = (list, x) => list.includes(x) ? list.filter(y => y !== x) : [...l
 // animations carry on; a new screen slides in.
 let shown = '';
 function draw() {
+  if (location.hash.startsWith('#s=') && !takeShared()) return;
   const asked = Number(location.hash.match(/^#q([1-5])$/)?.[1]) || (state.plan ? 0 : 1);
   // A reload or an old link can't skip a question that still needs an answer.
   const unanswered = STEPS.slice(0, Math.max(0, asked - 1)).findIndex(s => s.ready());
@@ -41,12 +45,29 @@ function draw() {
   const screen = 's' + n, next = n ? quiz(n) : results();
   if (screen === shown && app.firstElementChild) morph(app.firstElementChild, next);
   else {
-    next.classList.add(!shown ? 'still' : n && n < Number(shown.slice(1)) ? 'from-left' : 'from-right');
+    next.classList.add(!shown ? 'still' : n && n < (Number(shown.slice(1)) || 0) ? 'from-left' : 'from-right');
     app.replaceChildren(next);
     if (shown) { window.scrollTo(0, 0); next.querySelector('h1')?.focus({ preventScroll: true }); }
     shown = screen;
   }
   countTo(app.querySelector('.tag strong'));
+}
+// Opening a shared link. A plan already on this device is never replaced without asking.
+function takeShared() {
+  const plan = fromHash(location.hash);
+  const use = () => {
+    state.plan = plan; save(state); tab = 'meals'; skips = {};
+    history.replaceState(null, '', '#plan');
+  };
+  if (plan && !state.plan) { use(); return true; }
+  app.replaceChildren(h('div', { class: 'page' },
+    h('h1', { tabindex: -1 }, plan ? 'Someone shared a plan with you' : "This link doesn't work"),
+    h('p', { class: 'lead' }, plan ? `${plan.slots.length} meals for ${plan.answers.people}, from ${plan.answers.storeName}. Using it replaces the plan on this device.` : 'It may have been cut off. Ask for it again, or make your own plan.'),
+    h('div', { class: 'actions' },
+      plan && h('button', { class: 'main', onclick: () => { use(); draw(); } }, 'Use this plan'),
+      h('button', { class: plan ? 'plain' : 'main', onclick: () => { history.replaceState(null, '', state.plan ? '#plan' : '#q1'); draw(); } }, state.plan ? 'Keep my plan' : 'Make a plan'))));
+  shown = 'shared';
+  return false;
 }
 const focusOn = k => app.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
 function go(hash) { if (location.hash === hash) draw(); else location.hash = hash; }
@@ -153,17 +174,46 @@ function cookStep() {
   ];
 }
 
+// Real costs for these exact answers, worked out in the background.
+let worker = null, costs = null, costsFor = '';
+function findCosts() {
+  const { budget, ...rest } = a, key = JSON.stringify([rest, state.prefs]);
+  if (key === costsFor) return;
+  costsFor = key; costs = null;
+  try {
+    if (!worker) {
+      worker = new Worker('js/worker.js', { type: 'module' });
+      worker.onmessage = ({ data }) => { if (data.key === costsFor) { costs = data; if (shown === 's5') draw(); } };
+      worker.onerror = () => { costs = { least: null }; if (shown === 's5') draw(); };
+    }
+    worker.postMessage({ key, answers: rest, prefs: state.prefs });
+  } catch { costs = { least: null }; }
+}
+const roundUp = n => Math.ceil(n / 5) * 5;
+
 function moneyStep() {
-  const meals = a.days.length * a.meals.length * a.people;
+  findCosts();
+  const servings = a.days.length * a.meals.length * a.people;
   const typed = e => {
     const v = parseFloat(e.target.value);
-    keep({ budget: v > 0 ? Math.min(v, 5000) : null });
+    set({ budget: v > 0 ? Math.min(v, 5000) : null });
   };
+  const least = costs?.least, tight = least && roundUp(least * 1.1), usual = least && Math.max(tight + 5, roundUp(costs.usual)), middle = least && roundUp((tight + usual) / 2);
+  const options = least ? [
+    [tight, `$${tight}`, 'Close to the lowest we can go. Some meals may repeat.'],
+    ...(middle > tight && middle < usual ? [[middle, `$${middle}`, 'A good balance of price and variety.']] : []),
+    [null, 'No limit', `Whatever fits you best. Usually around $${usual}.`],
+  ] : [];
+  const low = least && a.budget && a.budget < least;
   return [
-    h('fieldset', {}, h('legend', {}, 'Budget'),
-      h('p', { class: 'hint' }, `For ${meals} serving${meals === 1 ? '' : 's'} of food. Leave it blank if you just want to see the cost.`),
+    h('fieldset', {}, h('legend', {}, 'Your budget'),
+      h('p', { class: 'hint', role: 'status' }, least ? `For ${servings} serving${servings === 1 ? '' : 's'} at ${a.storeName}. These are estimates from your answers.` : costs ? `For ${servings} servings of food.` : 'Working out what your week costs…'),
+      !costs && h('div', { class: 'choices loading' }, h('i'), h('i'), h('i')),
+      least && h('div', { class: 'choices' }, options.map(([v, label, note], i) => choice({ k: 'spend' + i, type: 'radio', name: 'spend', on: a.budget === v, label, note, pick: () => set({ budget: v }) }))),
+      h('label', { class: 'own', for: 'budget' }, 'Or type your own'),
       h('div', { class: 'money' }, h('span', { 'aria-hidden': 'true' }, '$'),
-        h('input', { type: 'number', inputmode: 'decimal', min: 1, max: 5000, step: 'any', 'aria-label': 'Budget in dollars', placeholder: 'No limit', value: a.budget, 'data-k': 'budget', oninput: typed }))),
+        h('input', { id: 'budget', type: 'number', inputmode: 'decimal', min: 1, max: 5000, step: 'any', placeholder: 'No limit', value: a.budget, 'data-k': 'budget', oninput: typed })),
+      h('p', { class: 'hint', role: 'status' }, low && `The cheapest plan we found costs about $${Math.ceil(least)}. Try fewer days, or tick more of what you have below.`)),
     group('What do you already have?', "We'll leave these out of the price.", BASICS.map(b => choice({ k: 'own' + b.id, on: a.basics.includes(b.id), label: b.label, pick: () => set({ basics: toggle(a.basics, b.id) }) }))),
   ];
 }
@@ -183,7 +233,7 @@ function build() {
     state.answers = a;
     state.plan = { answers: a, slots, checked: [], have: {} };
     remember(slots);
-    tab = 'meals'; openMeals.clear(); skips = {};
+    tab = 'meals'; skips = {};
     save(state);
     go('#plan');
     say('Your plan is ready.');
@@ -216,8 +266,8 @@ function results() {
     h('p', { class: 'hint est' }, 'Prices are our estimates, before tax. Your store will differ. ', h('a', { href: 'about.html' }, 'How this works')),
     h('div', { class: 'actions' },
       h('button', { class: 'second', onclick: () => { a = freshAnswers(); go('#q1'); } }, 'New plan'),
-      h('button', { class: 'plain', 'data-k': 'mix', onclick: remix }, 'Show me different meals'),
-      h('button', { class: 'plain', 'data-k': 'copy', onclick: copyList }, 'Copy list'),
+      h('button', { class: 'plain', 'data-k': 'mix', onclick: remix }, 'Different meals'),
+      h('button', { class: 'plain', 'data-k': 'share', onclick: share }, 'Share'),
       h('button', { class: 'plain', onclick: () => print() }, 'Print')),
     h('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, [['meals', 'Meals'], ['cart', `Cart (${buying})`]].map(([id, label]) =>
       h('button', { 'aria-pressed': String(tab === id), 'data-k': 'tab' + id, onclick: () => { tab = id; draw(); } }, label))),
@@ -232,37 +282,59 @@ function remix() {
   const slots = makePlan(answers, { prefs: state.prefs, recent: state.plan.slots.map(x => x.recipe), have: ownedNow(), today: today() });
   if (!slots) return;
   remember(slots);
-  openMeals.clear(); skips = {}; flash = 'all'; round++;
+  skips = {}; flash = 'all'; round++;
   change({ answers, slots, checked: [] });
   say('New meals picked. Your cart is updated.');
+}
+
+const rating = id => state.prefs.tastes[id];
+function setRating(id, v) {
+  const tastes = { ...state.prefs.tastes };
+  if (tastes[id] === v) delete tastes[id]; else tastes[id] = v;
+  state.prefs = { ...state.prefs, tastes }; save(state);
+  return tastes[id];
+}
+function rate(i, v) {
+  const id = state.plan.slots[i].recipe, now = setRating(id, v);
+  if (now === -1) {
+    // Take out every copy of it, not just the one that was tapped.
+    state.plan.slots.forEach((x, j) => { if (x.recipe === id && j !== i) swap(j); });
+    swap(i, "Got it, we won't pick that again.");
+    return;
+  }
+  draw();
+  const text = now === 1 ? "Nice. We'll pick more like it." : 'Rating removed.';
+  say(text); toast(text);
 }
 
 function mealList() {
   const { slots, answers } = state.plan;
   setTimeout(() => { flash = null; });
-  let day = '';
-  return h('section', { class: 'meals', 'aria-label': 'Meals' }, slots.map((s, i) => {
-    const r = recipeById(s.recipe), open = openMeals.has(i), frozen = freezeFirst(slots, i);
-    const head = s.date !== day && h('h2', {}, dayLabel(s.date));
-    day = s.date;
-    return [head, h('article', { class: 'meal' + (flash === i || flash === 'all' ? ' fresh' : ''), 'data-k': `meal${i}-${s.recipe}-${round}` },
-      h('div', { class: 'mealtop' }, h('div', { class: 'thumb' }, picture(r.photo)),
-        h('button', { class: 'name', 'aria-expanded': String(open), 'data-k': 'open' + i, onclick: () => { open ? openMeals.delete(i) : openMeals.add(i); draw(); } },
-          h('span', {}, r.name), r.side && h('em', {}, r.side),
-          h('small', {}, `${answers.meals.length > 1 ? MEALS.find(m => m[0] === s.meal)[1] + ', ' : ''}${duration(r.mins)}${r.mins > 120 ? ', mostly hands off' : ''}`)),
-        h('button', { class: 'plain swap', 'data-k': 'swap' + i, 'aria-label': `Swap ${r.name}`, onclick: () => swap(i) }, 'Swap')),
-      (frozen.length > 0 || r.ahead) && h('p', { class: 'note' },
-        frozen.length > 0 && `Freeze the ${frozen.map(f => f.name.toLowerCase()).join(' and ')} when you get home. Move it to the fridge the day before. `, r.ahead),
-      h('div', { class: 'fold' + (open ? ' open' : ''), inert: !open }, h('div', { class: 'recipe' },
-        h('ul', {}, Object.entries(r.uses).map(([id, n]) => h('li', {}, h('b', {}, quantity(id, n * answers.people / 4)), ' ' + recipeName(id)))),
-        h('ol', {}, r.steps.map(t => h('li', {}, t))))))];
+  const all = slots.map(x => recipeById(x.recipe));
+  const photos = photosFor(all.map(r => ({ photo: r.photo, tags: recipeTags(r.id) })));
+  return h('section', { class: 'meals', 'aria-label': 'Meals' }, slots.map((x, i) => {
+    const r = all[i], frozen = freezeFirst(slots, i), when = `${dayName(x.date, 'short')} ${MEALS.find(m => m[0] === x.meal)[1].toLowerCase()}`;
+    const about = duration(r.mins) + (r.mins > 120 ? ', mostly hands off' : '');
+    const note = [frozen.length && `Freeze the ${frozen.map(f => f.name.toLowerCase()).join(' and ')} when you get home. Move it to the fridge the day before.`, r.ahead].filter(Boolean).join(' ');
+    const items = Object.entries(r.uses).map(([id, n]) => [quantity(id, n * answers.people / 4), recipeName(id)]);
+    const open = () => openRecipe({ ...r, about, note, items, photo: photos[i] }, { liked: () => rating(r.id), rate: v => { if (rating(r.id) !== v) { setRating(r.id, v); draw(); toast(v === 1 ? "Nice. We'll pick more like it." : "Got it, we won't pick that again."); } } });
+    return h('article', { class: 'meal' + (flash === i || flash === 'all' ? ' fresh' : ''), 'data-k': `meal${i}-${x.recipe}-${round}` },
+      h('button', { class: 'card', 'data-k': 'open' + i, onclick: open },
+        h('span', { class: 'shot' }, picture(photos[i]), h('span', { class: 'when' }, when)),
+        h('b', {}, r.name), r.side && h('span', {}, r.side), h('small', {}, about)),
+      note && h('p', { class: 'note' }, note),
+      h('div', { class: 'cardbar' },
+        h('button', { class: 'plain', 'data-k': 'like' + i, 'aria-pressed': String(rating(r.id) === 1), 'aria-label': `Like ${r.name}`, onclick: () => rate(i, 1) }, rating(r.id) === 1 ? 'Liked' : 'Like'),
+        h('button', { class: 'plain', 'data-k': 'not' + i, 'aria-label': `Never pick ${r.name}`, onclick: () => rate(i, -1) }, 'Not for us'),
+        h('button', { class: 'plain', 'data-k': 'swap' + i, 'aria-label': `Swap ${r.name}`, onclick: () => swap(i) }, 'Swap')),
+      h('div', { class: 'paper' }, h('ul', {}, items.map(([n, name]) => h('li', {}, `${n} ${name}`))), h('ol', {}, r.steps.map(t => h('li', {}, t)))));
   }));
 }
 
 // "2 cans black beans", not "2 cans canned black beans".
 const recipeName = id => { const n = INGREDIENTS[id].name.toLowerCase(); return INGREDIENTS[id].unit === 'can' ? n.replace('canned ', '') : n; };
 
-function swap(i) {
+function swap(i, lead = '') {
   const p = state.plan, old = p.slots[i].recipe, was = currentCart(), before = was.total;
   let skip = [...(skips[i] || []), old];
   let slots = swapMeal(p.slots, i, p.answers, { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() });
@@ -270,14 +342,14 @@ function swap(i) {
   if (!slots) { skip = [old]; slots = swapMeal(p.slots, i, p.answers, { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() }); }
   if (!slots) { say('Nothing else fits your answers for this meal.'); toast('Nothing else fits your answers for this meal.'); return; }
   skips[i] = skip;
-  openMeals.delete(i); flash = i;
+  flash = i;
   state.plan = { ...p, slots };
   // If the new meal needs more of something already ticked off, put it back on the list.
   const now = currentCart();
   change({ checked: p.checked.filter(id => (now.items.find(x => x.id === id)?.packs ?? 0) <= (was.items.find(x => x.id === id)?.packs ?? 0)) });
   focusOn('swap' + i);
   const diff = currentCart().total - before;
-  const text = `Swapped in ${recipeById(slots[i].recipe).name}. Cart ${Math.abs(diff) < 0.005 ? 'price is the same' : `is ${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}`}.`;
+  const text = `${lead && lead + ' '}Swapped in ${recipeById(slots[i].recipe).name}. Cart ${Math.abs(diff) < 0.005 ? 'price is the same' : `is ${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}`}.`;
   say(text); toast(text);
 }
 
@@ -302,6 +374,7 @@ function cartList(cart) {
       const items = cart.items.filter(i => !i.owned && INGREDIENTS[i.id].aisle === aisle);
       return items.length > 0 && [h('h2', {}, aisle), h('ul', { class: 'lines' }, items.map(line))];
     }),
+    h('button', { class: 'second copy', 'data-k': 'copy', onclick: copyList }, 'Copy list'),
     h('p', { class: 'total' }, h('span', {}, 'Estimated total'), h('b', {}, money(cart.total))),
     h('p', { class: 'hint' }, 'Wrong price? Tap it to fix it. We will remember it for this store.'),
     own.length > 0 && [h('h2', {}, 'Make sure you have enough'), h('ul', { class: 'lines own' }, own.map(i => h('li', {},
@@ -352,6 +425,16 @@ function toast(text) {
   document.body.append(t); setTimeout(() => t.remove(), 4000);
 }
 
+async function share() {
+  const url = toLink(state.plan, location.origin + location.pathname);
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.share) {
+    try { await navigator.share({ title: 'Our meal plan', url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Link copied. Anyone who opens it gets this plan.'); say('Link copied.'); }
+  catch { toast('Sharing is blocked in this browser.'); }
+}
+
 async function copyList() {
   const cart = currentCart();
   const text = AISLES.map(x => [x, cart.items.filter(i => !i.owned && INGREDIENTS[i.id].aisle === x)]).filter(x => x[1].length)
@@ -361,7 +444,7 @@ async function copyList() {
 }
 
 document.getElementById('forget').addEventListener('click', () => {
-  if (!confirm('Erase your plan, answers and saved prices from this device?')) return;
+  if (!confirm('Erase your plan, answers, ratings and saved prices from this device?')) return;
   forget(); state = load(); a = freshAnswers(); around = null; aroundNote = '';
   go('#q1'); draw();
 });

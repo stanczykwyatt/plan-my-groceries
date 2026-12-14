@@ -11,8 +11,11 @@ Answer five quick questions. Get a grocery list with estimated prices, and recip
 ## What it does
 
 - Plans breakfasts, lunches and dinners for up to 12 people and 7 days
-- Works within your budget, and tells you plainly when it can't
+- Shows what your week really costs before you pick a budget, then works within it and tells you plainly when it can't
 - Buys whole packages and picks meals that share them, so less food is wasted
+- Learns from the meals you like and the ones you don't
+- Walks you through cooking one step at a time, with timers
+- Shares a whole plan in a link, with no server involved
 - Lets you swap any meal and shows how the price changes
 - Remembers prices you correct, and learns each store's price level from your receipt total
 - Reminds you what to freeze when raw meat won't be cooked in time

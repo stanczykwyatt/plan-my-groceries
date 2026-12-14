@@ -170,3 +170,29 @@ test('a tight week still has variety, and never the same dish twice in a day', (
     for (const d of a.days) { const day = ids(plan.filter(s => s.date === d)); assert.equal(new Set(day).size, day.length, `seed ${seed} ${d}`); }
   }
 });
+
+test('ratings steer later plans', () => {
+  const tacoish = list => list.filter(id => recipeById(id).kind === 'tacos').length;
+  const liked = Object.fromEntries(GENERATED_IDS.filter(i => i.startsWith('x.tacos.')).slice(0, 4).map(i => [i, 1]));
+  let before = 0, after = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    before += tacoish(ids(makePlan(base, { seed }))); after += tacoish(ids(makePlan(base, { seed, prefs: { tastes: liked } })));
+  }
+  assert.ok(after > before, `${before} then ${after}`);
+  const plan = ids(makePlan(base, { seed: 3 })), tastes = Object.fromEntries(plan.map(i => [i, -1]));
+  for (const id of ids(makePlan(base, { seed: 3, prefs: { tastes } }))) assert.ok(!plan.includes(id), id);
+});
+
+test('the lowest budget still keeps any dinner to a few times a week', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const a = { ...base, budget: 1 }, plan = ids(makePlan(a, { seed })), count = {};
+    for (const id of plan) count[id] = (count[id] || 0) + 1;
+    assert.ok(Math.max(...Object.values(count)) <= 3, `seed ${seed}: ${plan}`);
+    plan.forEach((id, i) => i && assert.notEqual(id, plan[i - 1], `seed ${seed}: ${plan}`));
+  }
+});
+
+test('a swap brings in something not already in the plan', () => {
+  const a = { ...base, budget: 35 }, plan = makePlan(a, { seed: 2 });
+  for (let i = 0; i < plan.length; i++) assert.ok(!ids(plan).includes(swapMeal(plan, i, a)[i].recipe));
+});

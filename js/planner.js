@@ -136,6 +136,18 @@ export function seeded(seed) {
 const MEAT = ['beef', 'pork', 'chicken', 'fish', 'shellfish'];
 const mainOf = r => [...MEAT, 'beans'].find(t => recipeTags(r.id).has(t)) || (r.uses.tofu ? 'tofu' : 'none');
 
+// What the shopper said about past meals, spread to dishes that share a sauce, a kind or a protein.
+const traits = r => [r.sauce && 's:' + r.sauce, r.kind && 'k:' + r.kind, 'm:' + mainOf(r), 'y:' + r.style].filter(Boolean);
+export function tasteFor(tastes = {}) {
+  const sum = {};
+  for (const [id, v] of Object.entries(tastes)) {
+    const r = recipeById(id);
+    if (r) for (const t of traits(r)) sum[t] = (sum[t] || 0) + v;
+  }
+  const soft = n => n / (1 + Math.abs(n) / 2);
+  return r => (tastes[r.id] === 1 ? 3 : 0) + traits(r).reduce((s, t) => s + soft(sum[t] || 0) * 1.3, 0);
+}
+
 function scorer(pool, a, prefs, recent, rand, have) {
   // Flat arrays keep this quick: a full week tries tens of thousands of combinations.
   const ids = Object.keys(INGREDIENTS), at = new Map(ids.map((id, i) => [id, i]));
@@ -145,7 +157,8 @@ function scorer(pool, a, prefs, recent, rand, have) {
   });
   const uses = new Map(pool.map(r => [r.id, Object.entries(r.uses).map(([id, n]) => [at.get(id), n * a.people / 4])]));
   const need = new Float64Array(ids.length);
-  const jitter = new Map(pool.map(r => [r.id, rand() * 4]));
+  const taste = tasteFor(prefs.tastes);
+  const jitter = new Map(pool.map(r => [r.id, rand() * 4 - taste(r)]));
   const mainFor = new Map(pool.map(r => [r.id, mainOf(r)]));
   // Taste is priced in dollars so it stays balanced against real costs.
   const size = 0.5 + a.people / 4;
@@ -180,7 +193,8 @@ function scorer(pool, a, prefs, recent, rand, have) {
       t += (a.effort - r.effort) * 1.2;
       s += t * size;
     }
-    for (const id in seen) s += (seen[id] - 1) ** 2 * 14 * size;
+    // Twice in a week is fine. A third time has to save real money.
+    for (const id in seen) s += (seen[id] - 1) ** 2 * 14 * size + Math.max(0, seen[id] - 2) * 140;
     for (const m in mains) if (m !== 'none') s += Math.max(0, mains[m] - 2) ** 2 * 1.2 * size;
     // Three kinds of tacos in one week is not variety.
     for (const k in kinds) s += (kinds[k] - 1) ** 2 * 2.5 * size;
@@ -205,7 +219,7 @@ export function makePlan(a, { prefs = {}, recent = [], seed = Date.now(), have =
   if (!slots.length || missingMeals(a).length) return null;
   const rand = seeded(seed);
   const pool = sample(all, a, rand);
-  const options = slots.map(s => choicesFor(s, pool, today));
+  const options = slots.map(s => choicesFor(s, pool, today, prefs.tastes));
   const score = scorer(pool, a, prefs, recent, rand, have);
   let best = null, bestScore = Infinity;
   const improve = (pick, strict) => {
@@ -245,11 +259,12 @@ export function makePlan(a, { prefs = {}, recent = [], seed = Date.now(), have =
 }
 const costOf = (recipes, a, prefs, have) => buildCart(recipes.map(r => r.id), a, prefs, have).total;
 
-// Something you start the night before can't be today's meal, unless nothing else fits.
-function choicesFor(slot, pool, today) {
+// Leave out disliked meals, and anything started the night before for today, unless nothing else fits.
+function choicesFor(slot, pool, today, tastes = {}) {
   const right = pool.filter(r => r.meals.includes(slot.meal));
   const ready = right.filter(r => !r.ahead || slot.date !== today);
-  return ready.length ? ready : right;
+  const wanted = ready.filter(r => tastes[r.id] !== -1);
+  return wanted.length ? wanted : ready.length ? ready : right;
 }
 
 // Cook what spoils first, and keep repeats apart.
@@ -263,6 +278,9 @@ function arrange(slots, picks, today) {
       const fine = r => !r.ahead || slots[i].date !== today;
       const sameDay = new Set(out.filter(x => x.date === slots[i].date && x.recipe).map(x => x.recipe));
       let k = left.findIndex(r => r.id !== last && !sameDay.has(r.id) && fine(r));
+      // A meal that fills half of what is left has to go now, or its copies end up back to back.
+      const often = left.findIndex(r => r.id !== last && !sameDay.has(r.id) && fine(r) && left.filter(x => x === r).length * 2 > left.length - 1);
+      if (often >= 0) k = often;
       if (k < 0) k = Math.max(0, left.findIndex(fine));
       const [r] = left.splice(k, 1);
       out[i].recipe = last = r.id;
@@ -290,8 +308,10 @@ export function swapMeal(plan, index, a, { prefs = {}, skip = [], seed = 1, have
   const pool = sample(allowedRecipes(a), a, rand);
   const score = scorer([...new Set([...pool, ...base])], a, prefs, [], rand, have);
   let best = null, bestScore = Infinity;
-  for (const r of choicesFor(plan[index], pool, today)) {
-    if (r.id === plan[index].recipe || skip.includes(r.id)) continue;
+  const open = choicesFor(plan[index], pool, today, prefs.tastes).filter(r => r.id !== plan[index].recipe && !skip.includes(r.id));
+  // Someone asking for a change doesn't want a meal they already have this week.
+  const unused = open.filter(r => !base.includes(r));
+  for (const r of unused.length ? unused : open) {
     const trial = [...base]; trial[index] = r;
     const s = score(trial);
     if (s < bestScore) { bestScore = s; best = r; }

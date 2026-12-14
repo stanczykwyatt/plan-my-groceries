@@ -1,11 +1,11 @@
 // Everything the app remembers lives in this one record, on this device.
 const KEY = 'plan-my-groceries.v1';
-const empty = () => ({ answers: null, plan: null, recent: [], prefs: { prices: {}, levels: {} } });
+const empty = () => ({ answers: null, plan: null, recent: [], prefs: { prices: {}, levels: {}, tastes: {} } });
 
 export function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    return s && typeof s === 'object' ? { ...empty(), ...s } : empty();
+    return s && typeof s === 'object' ? { ...empty(), ...s, prefs: { ...empty().prefs, ...s.prefs } } : empty();
   } catch { return empty(); }
 }
 export function save(state) {
