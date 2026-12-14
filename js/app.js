@@ -514,4 +514,4 @@ document.getElementById('forget').addEventListener('click', () => {
 
 draw();
 loadDeals().then(() => { if (shown === 's3') draw(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* no offline copy in this browser */ });
