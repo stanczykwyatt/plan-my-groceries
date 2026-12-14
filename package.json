@@ -1,0 +1,9 @@
+{
+  "name": "plan-my-groceries",
+  "version": "1.0.0",
+  "description": "A quick quiz that turns your store, week and budget into a grocery cart with recipes.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "start": "python3 -m http.server 4173", "test": "node --test" }
+}
