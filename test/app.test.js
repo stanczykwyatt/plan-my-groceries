@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { amount, quantity, nextDays } from '../js/format.js';
-import { commonStores } from '../js/area.js';
+import { stateOf, regionOf, storesIn, deliveryFor } from '../js/places.js';
+import { dealsNear, useSheet } from '../js/deals.js';
 import { existsSync } from 'node:fs';
 import { timesIn, clock } from '../js/cook.js';
 import { toLink, fromHash } from '../js/share.js';
@@ -18,13 +19,21 @@ test('next seven days cross a year end', () => {
   const d = nextDays(new Date(2026, 11, 29));
   assert.equal(d[0], '2026-12-29'); assert.equal(d[6], '2027-01-04');
 });
-test('common chains fit the region', () => {
-  const mpls = commonStores({ lat: 44.97, lon: -93.23 }), austin = commonStores({ lat: 30.27, lon: -97.74 }), miami = commonStores({ lat: 25.77, lon: -80.19 }), la = commonStores({ lat: 34.05, lon: -118.24 });
-  assert.equal(mpls[0], 'cub'); assert.ok(mpls.includes('hyvee') && !mpls.includes('publix') && !mpls.includes('heb'));
-  assert.equal(austin[0], 'heb' ); assert.ok(miami.includes('publix') && !miami.includes('cub')); assert.ok(la.includes('kroger') && la.includes('safeway'));
-  assert.deepEqual(commonStores({ lat: 51.5, lon: 0 }), []);
+test('ZIP codes find the right state, region and stores', () => {
+  assert.deepEqual(['55414', '10001', '78701', '90210', '00000', '5541'].map(stateOf), ['MN', 'NY', 'TX', 'CA', null, null]);
+  assert.equal(regionOf('55414'), 'midwest'); assert.equal(regionOf('20001'), 'northeast'); assert.equal(regionOf('99501'), null);
+  assert.ok(storesIn('55414').includes('cub') && !storesIn('55414').includes('kroger')); assert.ok(storesIn('78701').includes('heb'));
 });
-
+test('delivery fees follow memberships', () => {
+  assert.equal(deliveryFor('target', 60).fee, 9.99); assert.equal(deliveryFor('target', 60, ['circle360']).fee, 0);
+  assert.equal(deliveryFor('target', 20, ['circle360']).fee, null); assert.equal(deliveryFor('walmart', 60).fee, null);
+  assert.equal(deliveryFor('samsclub', 60, ['samsplus']).fee, 0); assert.ok(deliveryFor('traderjoes', 60).none);
+});
+test('deals need a known region and a current report', () => {
+  useSheet({ to: '2026-12-17', regions: { midwest: { potato: [2.4, 500], egg: [2.29, 500] } } });
+  assert.deepEqual(dealsNear('55414', '2026-12-15').map(d => d.id), ['potato']);
+  assert.deepEqual(dealsNear('55414', '2026-12-18'), []); assert.deepEqual(dealsNear('', '2026-12-15'), []);
+});
 test('step timers find real waits only', () => {
   assert.deepEqual(timesIn('Simmer for 15 minutes, then add peas for the last 4 minutes.'), [15]);
   assert.deepEqual(timesIn('Cook on high 3 to 4 hours or low 6.'), [180]);

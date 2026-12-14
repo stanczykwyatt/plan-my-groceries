@@ -181,6 +181,7 @@ summary { cursor: pointer; font-weight: 650; padding: 10px 0; }
   .tabs button[aria-pressed=true] { border-color: var(--green); color: var(--green); }
   .columns { display: block; }
   .show-meals .cart, .show-cart .meals { display: none; }
+  .hero { height: 120px; margin-bottom: 14px; } .lead { margin-bottom: 18px; }
   .meals { margin-top: 20px; }
   .columns h2 { margin-top: 22px; }
 }
@@ -221,3 +222,14 @@ summary { cursor: pointer; font-weight: 650; padding: 10px 0; }
   .columns { display: grid; gap: 30px; } .show-meals .cart { display: block; }
   body { font-size: 12px; } .lines li { min-height: 0; }
 }
+
+/* Deals and delivery */
+mark { background: var(--yellow); color: var(--ink); font-size: 13px; font-weight: 700; padding: 1px 7px; border-radius: 4px; margin-right: 7px; }
+.all { width: 100%; text-align: left; padding-left: 0; }
+.choice:has([data-k^=deal]) { width: calc(50% - 4px); }
+.lines a.small { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+.delivery .lines b { white-space: nowrap; }
+.delivery li { padding: 8px 0; }
+.delivery details { margin: 0; }
+@media (max-width: 480px) { .choice:has([data-k^=deal]) > span { height: 100%; padding: 8px 10px; font-size: 16px; } }
+@media print { .lines a { display: none; } }

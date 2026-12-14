@@ -16,6 +16,8 @@ export const STORES = [
   { id: 'cub', name: 'Cub', level: 1.07 },
   { id: 'safeway', name: 'Safeway or Albertsons', level: 1.12 },
   { id: 'publix', name: 'Publix', level: 1.12 },
+  { id: 'samsclub', name: "Sam's Club", level: 0.74, club: true },
+  { id: 'costco', name: 'Costco', level: 0.76, club: true },
   { id: 'wholefoods', name: 'Whole Foods', level: 1.25 },
   { id: 'other', name: 'Somewhere else', level: 1.0 },
 ];
@@ -80,11 +82,19 @@ export const ownedItems = a => new Set(BASICS.filter(b => a.basics.includes(b.id
 // Stores found by location but not on our list count as average until a receipt says otherwise.
 const levelOf = (a, prefs) => prefs.levels?.[a.store] ?? STORES.find(s => s.id === a.store)?.level ?? 1;
 
-/** Shelf price of one package at the chosen store, honoring prices the shopper corrected. */
+// Warehouse clubs sell big packs at a lower unit price. These sizes are our rough guess by aisle.
+const CLUB_SIZE = { Produce: 3, 'Meat and fish': 1, 'Deli and chilled': 2, 'Dairy and eggs': 2, Bread: 2, Pantry: 4, Frozen: 3 };
+const CLUB_MEAT = 4; // pounds
+export const isClub = store => !!STORES.find(s => s.id === store)?.club;
+const sizeAt = (id, a) => isClub(a.store) ? CLUB_SIZE[INGREDIENTS[id].aisle] : 1;
+const leastWeight = a => isClub(a.store) ? CLUB_MEAT : 0.5;
+
+/** Shelf price of one package at the chosen store. Prices the shopper fixed come first, then deals they picked. */
 export function priceOf(id, a, prefs = {}) {
   const fixed = prefs.prices?.[a.store]?.[id];
   if (fixed != null) return fixed;
-  const level = levelOf(a, prefs);
+  if (a.deals?.[id] != null && !isClub(a.store)) return a.deals[id];
+  const level = levelOf(a, prefs) * sizeAt(id, a);
   return Math.round(INGREDIENTS[id].price * level * 100) / 100;
 }
 
@@ -100,8 +110,8 @@ export function buildCart(recipeIds, a, prefs = {}, have = ownedItems(a)) {
 const isFresh = ing => ing.keeps > 0 && ing.keeps <= 14;
 
 // A recipe that runs a twentieth of a package short is fine. Nobody buys a second bag for that.
-const packsFor = (need, pack, byWeight) => byWeight
-  ? Math.max(0.5, Math.ceil(need * 4 - 0.01) / 4)
+const packsFor = (need, pack, byWeight, least) => byWeight
+  ? Math.max(least, Math.ceil(need * 4 - 0.01) / 4)
   : Math.max(1, Math.ceil(need / pack - 0.05));
 
 function cartFromNeed(need, a, prefs, have) {
@@ -110,14 +120,14 @@ function cartFromNeed(need, a, prefs, have) {
   for (const id in need) {
     const ing = INGREDIENTS[id];
     const byWeight = ing.label === 'per lb';
-    const packs = packsFor(need[id], ing.pack, byWeight);
+    const bulk = sizeAt(id, a), pack = ing.pack * bulk, packs = packsFor(need[id], pack, byWeight, leastWeight(a));
     const price = priceOf(id, a, prefs), cost = packs * price, owned = have.has(id);
-    const left = Math.max(0, packs * ing.pack - need[id]);
+    const left = Math.max(0, packs * pack - need[id]), deal = a.deals?.[id] != null && price === a.deals[id];
     if (!owned) {
       total += cost;
-      if (isFresh(ing)) { freshSpend += cost; waste += cost * left / (packs * ing.pack); }
+      if (isFresh(ing)) { freshSpend += cost; waste += cost * left / (packs * pack); }
     }
-    items.push({ id, need: need[id], packs, byWeight, price, cost, left, owned });
+    items.push({ id, need: need[id], packs, pack, bulk, deal, byWeight, price, cost, left, owned });
   }
   return { items, total, waste, freshUsed: freshSpend ? 1 - waste / freshSpend : 1 };
 }
@@ -153,10 +163,11 @@ function scorer(pool, a, prefs, recent, rand, have) {
   const ids = Object.keys(INGREDIENTS), at = new Map(ids.map((id, i) => [id, i]));
   const info = ids.map(id => {
     const g = INGREDIENTS[id];
-    return { pack: g.pack, byWeight: g.label === 'per lb', price: have.has(id) ? 0 : priceOf(id, a, prefs), fresh: isFresh(g) };
+    return { pack: g.pack * sizeAt(id, a), byWeight: g.label === 'per lb', price: have.has(id) ? 0 : priceOf(id, a, prefs), fresh: isFresh(g) };
   });
   const uses = new Map(pool.map(r => [r.id, Object.entries(r.uses).map(([id, n]) => [at.get(id), n * a.people / 4])]));
-  const need = new Float64Array(ids.length);
+  const need = new Float64Array(ids.length), least = leastWeight(a), deals = Object.keys(a.deals || {});
+  const onSale = new Map(pool.map(r => [r.id, Math.min(2, deals.filter(id => r.uses[id]).length)]));
   const taste = tasteFor(prefs.tastes);
   const jitter = new Map(pool.map(r => [r.id, rand() * 4 - taste(r)]));
   const mainFor = new Map(pool.map(r => [r.id, mainOf(r)]));
@@ -169,7 +180,7 @@ function scorer(pool, a, prefs, recent, rand, have) {
     for (let i = 0; i < need.length; i++) {
       const g = info[i];
       if (!need[i] || !g.price) continue;
-      const packs = packsFor(need[i], g.pack, g.byWeight), cost = packs * g.price;
+      const packs = packsFor(need[i], g.pack, g.byWeight, least), cost = packs * g.price;
       total += cost;
       if (g.fresh) waste += cost * Math.max(0, 1 - need[i] / (packs * g.pack));
     }
@@ -185,7 +196,7 @@ function scorer(pool, a, prefs, recent, rand, have) {
       if (r.sauce) sauces[r.sauce] = (sauces[r.sauce] || 0) + 1;
       mains[main] = (mains[main] || 0) + 1;
       if (!r.meals.includes('b')) { dinners++; if (['none', 'beans', 'tofu'].includes(main)) meatless++; }
-      let t = jitter.get(r.id);
+      let t = jitter.get(r.id) - onSale.get(r.id) * 3.5;
       if (a.likes.includes(r.style)) t -= 7;
       else if (a.likes.length && r.style !== 'any') t += 2;
       if (recent.includes(r.id)) t += 3;

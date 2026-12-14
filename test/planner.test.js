@@ -4,7 +4,7 @@ import { INGREDIENTS, BASICS, AISLES } from '../js/ingredients.js';
 import { RECIPES } from '../js/recipes.js';
 import { existsSync } from 'node:fs';
 import { GENERATED_IDS, generate } from '../js/generator.js';
-import { makePlan, buildCart, allowedRecipes, AVOIDS, recipeTags, recipeById, swapMeal, missingMeals, allRecipes, freezeFirst, learnLevel, believable, priceOf } from '../js/planner.js';
+import { makePlan, buildCart, allowedRecipes, AVOIDS, recipeTags, recipeById, swapMeal, missingMeals, allRecipes, freezeFirst, learnLevel, believable, priceOf, isClub } from '../js/planner.js';
 
 const days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
 const gear = ['stove', 'oven', 'microwave', 'pan', 'pot', 'sheet'];
@@ -195,4 +195,19 @@ test('the lowest budget still keeps any dinner to a few times a week', () => {
 test('a swap brings in something not already in the plan', () => {
   const a = { ...base, budget: 35 }, plan = makePlan(a, { seed: 2 });
   for (let i = 0; i < plan.length; i++) assert.ok(!ids(plan).includes(swapMeal(plan, i, a)[i].recipe));
+});
+
+test('picked deals set the price and pull meals toward them', () => {
+  const a = { ...base, deals: { porkchop: 2.5, cabbage: 1.5 } };
+  assert.equal(priceOf('porkchop', a), 2.5);
+  const uses = list => list.filter(id => recipeById(id).uses.porkchop || recipeById(id).uses.cabbage).length;
+  let plain = 0, deal = 0;
+  for (let seed = 1; seed <= 10; seed++) { plain += uses(ids(makePlan(base, { seed }))); deal += uses(ids(makePlan(a, { seed }))); }
+  assert.ok(deal > plain, `${plain} then ${deal}`);
+});
+
+test('warehouse clubs sell bigger packs', () => {
+  const list = ['tacos'], normal = buildCart(list, base), club = buildCart(list, { ...base, store: 'samsclub' });
+  const rice = c => c.items.find(i => i.id === 'corntortilla');
+  assert.ok(isClub('samsclub') && rice(club).pack > rice(normal).pack && club.total > normal.total);
 });

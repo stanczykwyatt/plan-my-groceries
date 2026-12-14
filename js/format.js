@@ -32,6 +32,10 @@ export const money = n => '$' + n.toFixed(2);
 export function packLabel(item) {
   const { label } = INGREDIENTS[item.id];
   if (item.byWeight) return `${item.packs} lb at ${money(item.price)} per lb`;
+  if (item.bulk > 1) {
+    const big = label === 'each' ? `club pack of about ${item.bulk}` : `club pack, about ${item.bulk} × ${label}`;
+    return item.packs === 1 ? big : `${item.packs} × ${big}`;
+  }
   if (label === 'each') return item.packs === 1 ? '1' : `${item.packs} at ${money(item.price)} each`;
   return item.packs === 1 ? label : `${item.packs} × ${label}`;
 }

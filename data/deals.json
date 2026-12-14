@@ -1,0 +1,503 @@
+{
+ "source": "USDA Agricultural Marketing Service, weekly grocery store feature activity",
+ "from": "2026-12-05",
+ "to": "2026-12-17",
+ "regions": {
+  "northeast": {
+   "chickenbreast": [
+    3.35,
+    3312
+   ],
+   "chickenthigh": [
+    2.73,
+    1168
+   ],
+   "porkchop": [
+    2.8,
+    3462
+   ],
+   "sausage": [
+    4.21,
+    1746
+   ],
+   "bacon": [
+    5.61,
+    7306
+   ],
+   "groundbeef": [
+    5.41,
+    2028
+   ],
+   "avocado": [
+    1.08,
+    1087
+   ],
+   "apple": [
+    0.84,
+    2122
+   ],
+   "lemon": [
+    0.58,
+    810
+   ],
+   "lime": [
+    0.56,
+    918
+   ],
+   "onion": [
+    0.5,
+    1371
+   ],
+   "potato": [
+    2.75,
+    854
+   ],
+   "broccoli": [
+    1.44,
+    942
+   ],
+   "cabbage": [
+    1.73,
+    453
+   ],
+   "carrot": [
+    1.15,
+    611
+   ],
+   "cilantro": [
+    0.99,
+    190
+   ],
+   "cucumber": [
+    1.0,
+    680
+   ],
+   "greenonion": [
+    0.94,
+    226
+   ],
+   "mushroom": [
+    1.77,
+    1588
+   ],
+   "pepper": [
+    1.0,
+    290
+   ],
+   "romaine": [
+    0.98,
+    607
+   ],
+   "zucchini": [
+    1.11,
+    664
+   ]
+  },
+  "southeast": {
+   "chickenbreast": [
+    3.29,
+    3136
+   ],
+   "chickenthigh": [
+    2.45,
+    990
+   ],
+   "porkchop": [
+    4.88,
+    2906
+   ],
+   "sausage": [
+    4.62,
+    2859
+   ],
+   "bacon": [
+    5.37,
+    6598
+   ],
+   "groundbeef": [
+    5.32,
+    4726
+   ],
+   "avocado": [
+    1.34,
+    677
+   ],
+   "apple": [
+    0.85,
+    1505
+   ],
+   "lemon": [
+    0.69,
+    605
+   ],
+   "onion": [
+    0.56,
+    947
+   ],
+   "potato": [
+    4.72,
+    1330
+   ],
+   "broccoli": [
+    1.31,
+    334
+   ],
+   "cabbage": [
+    1.76,
+    668
+   ],
+   "carrot": [
+    0.99,
+    1310
+   ],
+   "cucumber": [
+    0.75,
+    445
+   ],
+   "mushroom": [
+    1.77,
+    1919
+   ],
+   "pepper": [
+    1.1,
+    361
+   ],
+   "romaine": [
+    1.29,
+    1403
+   ],
+   "zucchini": [
+    1.09,
+    837
+   ]
+  },
+  "midwest": {
+   "chickenbreast": [
+    3.48,
+    2925
+   ],
+   "chickenthigh": [
+    2.57,
+    1167
+   ],
+   "porkchop": [
+    3.76,
+    1456
+   ],
+   "sausage": [
+    4.15,
+    155
+   ],
+   "bacon": [
+    5.11,
+    6198
+   ],
+   "groundbeef": [
+    5.38,
+    2078
+   ],
+   "avocado": [
+    1.28,
+    1095
+   ],
+   "banana": [
+    0.21,
+    131
+   ],
+   "apple": [
+    0.7,
+    499
+   ],
+   "lemon": [
+    0.67,
+    105
+   ],
+   "lime": [
+    0.51,
+    626
+   ],
+   "onion": [
+    0.51,
+    1600
+   ],
+   "potato": [
+    2.44,
+    376
+   ],
+   "broccoli": [
+    1.41,
+    166
+   ],
+   "cabbage": [
+    1.72,
+    630
+   ],
+   "carrot": [
+    1.17,
+    573
+   ],
+   "cilantro": [
+    0.96,
+    726
+   ],
+   "cucumber": [
+    0.81,
+    262
+   ],
+   "greenonion": [
+    0.95,
+    133
+   ],
+   "mushroom": [
+    1.71,
+    1451
+   ],
+   "romaine": [
+    1.32,
+    295
+   ],
+   "zucchini": [
+    1.09,
+    929
+   ]
+  },
+  "south central": {
+   "chickenbreast": [
+    4.07,
+    1757
+   ],
+   "chickenthigh": [
+    2.43,
+    429
+   ],
+   "porkchop": [
+    3.02,
+    1539
+   ],
+   "sausage": [
+    4.74,
+    293
+   ],
+   "bacon": [
+    5.32,
+    4196
+   ],
+   "groundbeef": [
+    5.62,
+    2044
+   ],
+   "avocado": [
+    1.03,
+    600
+   ],
+   "apple": [
+    0.59,
+    752
+   ],
+   "lime": [
+    0.25,
+    172
+   ],
+   "onion": [
+    0.58,
+    1188
+   ],
+   "potato": [
+    2.31,
+    559
+   ],
+   "sweetpotato": [
+    0.86,
+    278
+   ],
+   "broccoli": [
+    1.21,
+    486
+   ],
+   "cabbage": [
+    1.43,
+    591
+   ],
+   "carrot": [
+    1.03,
+    442
+   ],
+   "cilantro": [
+    0.55,
+    541
+   ],
+   "cucumber": [
+    0.75,
+    456
+   ],
+   "mushroom": [
+    2.44,
+    216
+   ],
+   "pepper": [
+    0.97,
+    451
+   ],
+   "romaine": [
+    1.79,
+    522
+   ],
+   "zucchini": [
+    1.0,
+    587
+   ]
+  },
+  "southwest": {
+   "chickenbreast": [
+    3.95,
+    2065
+   ],
+   "chickenthigh": [
+    2.9,
+    682
+   ],
+   "porkchop": [
+    2.48,
+    787
+   ],
+   "bacon": [
+    6.51,
+    3329
+   ],
+   "groundbeef": [
+    6.22,
+    2168
+   ],
+   "avocado": [
+    1.28,
+    2372
+   ],
+   "banana": [
+    0.27,
+    463
+   ],
+   "apple": [
+    0.53,
+    842
+   ],
+   "lemon": [
+    0.93,
+    407
+   ],
+   "lime": [
+    0.5,
+    354
+   ],
+   "onion": [
+    0.66,
+    965
+   ],
+   "potato": [
+    2.57,
+    168
+   ],
+   "sweetpotato": [
+    1.18,
+    534
+   ],
+   "broccoli": [
+    1.82,
+    810
+   ],
+   "cabbage": [
+    1.32,
+    288
+   ],
+   "carrot": [
+    1.12,
+    263
+   ],
+   "cilantro": [
+    0.93,
+    804
+   ],
+   "cucumber": [
+    0.99,
+    795
+   ],
+   "greenonion": [
+    1.06,
+    473
+   ],
+   "mushroom": [
+    2.65,
+    415
+   ],
+   "pepper": [
+    1.17,
+    719
+   ],
+   "zucchini": [
+    0.84,
+    760
+   ]
+  },
+  "northwest": {
+   "chickenbreast": [
+    3.53,
+    419
+   ],
+   "chickenthigh": [
+    2.99,
+    164
+   ],
+   "porkchop": [
+    2.48,
+    635
+   ],
+   "bacon": [
+    6.03,
+    1603
+   ],
+   "groundbeef": [
+    6.72,
+    1228
+   ],
+   "avocado": [
+    1.55,
+    503
+   ],
+   "lemon": [
+    0.56,
+    105
+   ],
+   "lime": [
+    0.71,
+    215
+   ],
+   "onion": [
+    0.68,
+    207
+   ],
+   "potato": [
+    2.33,
+    145
+   ],
+   "carrot": [
+    1.22,
+    232
+   ],
+   "cilantro": [
+    0.69,
+    110
+   ],
+   "cucumber": [
+    1.26,
+    499
+   ],
+   "mushroom": [
+    2.21,
+    132
+   ],
+   "zucchini": [
+    0.75,
+    119
+   ]
+  }
+ }
+}

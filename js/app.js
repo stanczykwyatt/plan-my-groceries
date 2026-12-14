@@ -1,7 +1,8 @@
 import { INGREDIENTS, BASICS, AISLES } from './ingredients.js';
-import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, ownedItems, freezeFirst, learnLevel, believable, recipeById, recipeTags, allowedRecipes } from './planner.js';
+import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, ownedItems, isClub, freezeFirst, learnLevel, believable, recipeById, recipeTags, allowedRecipes } from './planner.js';
 import { quantity, money, packLabel, nextDays, dayName, dayLabel, dateOf, duration } from './format.js';
-import { storesAroundMe } from './area.js';
+import { storesIn, deliveryFor, deliveryChoices, findLink, HOMES, MEMBERSHIPS } from './places.js';
+import { loadDeals, dealsNear, dealsEnd } from './deals.js';
 import { h, morph, countTo } from './dom.js';
 import { photosFor } from './photos.js';
 import { openRecipe } from './cook.js';
@@ -15,16 +16,19 @@ const MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner']];
 const DEFAULTS = {
   store: null, storeName: '', people: 2, weekdays: [], days: [], meals: ['d'], likes: [], avoid: [], effort: 2,
   gear: ['stove', 'oven', 'microwave', 'pan', 'pot', 'sheet'], basics: ['oil', 'salt'], budget: null,
+  zip: '', method: 'store', member: [], deals: {}, dealsEnd: '',
 };
 
 let state = load();
 let a = freshAnswers();
-let around = null, aroundNote = '', tab = 'meals', skips = {}, editing = null, flash = null, round = 0;
+let tab = 'meals', skips = {}, editing = null, flash = null, round = 0;
 const app = document.getElementById('app'), live = document.getElementById('live');
 
 // Saved answers come back, but "Saturday" has to mean the coming Saturday.
 function freshAnswers() {
   const s = { ...DEFAULTS, ...state.answers };
+  // Last week's sales are over.
+  if (s.dealsEnd < nextDays()[0]) s.deals = {};
   s.days = nextDays().filter(d => s.weekdays.includes(dateOf(d).getDay()));
   return s;
 }
@@ -35,6 +39,7 @@ const toggle = (list, x) => list.includes(x) ? list.filter(y => y !== x) : [...l
 // Draws the current screen. Small changes are merged into the page so focus, scroll position and
 // animations carry on; a new screen slides in.
 let shown = '';
+const today = () => nextDays()[0];
 function draw() {
   if (location.hash.startsWith('#s=') && !takeShared()) return;
   const asked = Number(location.hash.match(/^#q([1-5])$/)?.[1]) || (state.plan ? 0 : 1);
@@ -87,7 +92,7 @@ const group = (title, hint, ...kids) => h('fieldset', {}, h('legend', {}, title)
 /* ---------- quiz ---------- */
 
 const STEPS = [
-  { title: 'Where are you shopping?', body: storeStep, ready: () => a.store ? '' : 'Pick a store to keep going.' },
+  { title: 'Where do you shop?', body: storeStep, ready: () => a.store ? '' : 'Pick a store to keep going.' },
   { title: "Who's eating, and when?", body: whenStep, ready: () => !a.days.length ? 'Pick at least one day.' : !a.meals.length ? 'Pick at least one meal.' : '' },
   { title: 'What sounds good?', body: tasteStep, ready: () => '' },
   { title: 'How much do you want to cook?', body: cookStep, ready: noMeals },
@@ -118,24 +123,31 @@ function quiz(n) {
         h('button', { class: 'main', 'data-k': 'next' }, last ? 'Make my plan' : 'Next'))));
 }
 
+const METHODS = [['store', 'Shop in store'], ['pickup', 'Pickup'], ['delivery', 'Same day delivery']];
+
 function storeStep() {
   const row = x => choice({ k: 'store-' + x.id, type: 'radio', name: 'store', on: a.store === x.id, label: x.name, pick: () => set({ store: x.id, storeName: x.id === 'other' ? 'your store' : x.name }) });
-  const near = (around || []).map(id => STORES.find(x => x.id === id));
+  const near = storesIn(a.zip).map(id => STORES.find(x => x.id === id));
+  const typed = e => {
+    const zip = e.target.value.replace(/\D/g, '').slice(0, 5);
+    if (e.target.value !== zip) e.target.value = zip;
+    // Deals belong to a region, so a new ZIP starts them over.
+    if (zip !== a.zip) set({ zip, deals: {} });
+  };
+  const where = a.zip.length < 5 ? 'Shows stores and sales near you. It stays on this device.' : near.length ? 'Got it. Your ZIP code stays on this device.' : "We don't know that ZIP code. You can still pick a store.";
   return [
     h('img', { class: 'hero', src: 'photos/basket.jpg', alt: '', width: 1100, height: 733 }),
     h('p', { class: 'lead' }, 'Answer five quick questions. Get a grocery list with prices, and recipes that use what you buy.'),
-    near.length > 0 && group('Common near you', null, near.map(row)),
-    group(near.length ? 'Other stores' : 'Pick your store', null, STORES.filter(x => !near.includes(x)).map(row)),
-    h('div', { class: 'near' },
-      !around && h('button', { type: 'button', 'data-k': 'near', class: 'plain', onclick: locate }, 'Use my location to sort stores'),
-      h('p', { class: 'hint', role: 'status' }, aroundNote || 'Your location stays on this device.')),
+    h('fieldset', {}, h('legend', {}, h('label', { for: 'zip' }, 'Your ZIP code')),
+      h('div', { class: 'money' }, h('input', { id: 'zip', inputmode: 'numeric', autocomplete: 'postal-code', maxlength: 5, placeholder: 'Optional', value: a.zip, 'data-k': 'zip', oninput: typed })),
+      h('p', { class: 'hint', role: 'status' }, where)),
+    group('How do you want to get your groceries?', null, METHODS.map(([id, label]) => choice({ k: 'method' + id, type: 'radio', name: 'method', on: a.method === id, label, pick: () => set({ method: id }) }))),
+    group(near.length ? 'Common near you' : 'Pick your store', null, (near.length ? near : STORES).map(row)),
+    near.length > 0 && group('Other stores', null, STORES.filter(x => !near.includes(x)).map(row)),
+    (a.method === 'delivery' || isClub(a.store)) && group('Do you have any of these?', 'Some memberships cover delivery.', MEMBERSHIPS.map(([id, label]) => choice({ k: 'member' + id, on: a.member.includes(id), label, pick: () => set({ member: toggle(a.member, id) }) }))),
+    isClub(a.store) && h('p', { class: 'hint' }, `${a.storeName} sells big packs, so small households will have a lot left over. We guess at pack sizes.`),
+    a.method !== 'store' && a.store === 'traderjoes' && h('p', { class: 'note' }, "Trader Joe's doesn't offer pickup or delivery."),
   ];
-}
-async function locate() {
-  aroundNote = 'Checking your area…'; draw();
-  try { around = await storesAroundMe(); aroundNote = 'Sorted for your area. Your location was not saved or sent anywhere.'; }
-  catch (e) { aroundNote = e.message; }
-  if (shown === 's1') draw();
 }
 
 function whenStep() {
@@ -158,7 +170,15 @@ function whenStep() {
 
 function tasteStep() {
   const covered = new Set(a.avoid.includes('vegan') ? ['vegetarian', 'beef', 'pork', 'chicken', 'fish', 'shellfish', 'dairy', 'egg'] : a.avoid.includes('vegetarian') ? ['beef', 'pork', 'chicken', 'fish', 'shellfish'] : []);
+  const banned = new Set(a.avoid.flatMap(id => AVOIDS.find(x => x.id === id).tags));
+  const deals = isClub(a.store) ? [] : dealsNear(a.zip, today()).filter(d => !INGREDIENTS[d.id].tags.some(t => banned.has(t)));
+  const price = d => `${money(d.price)} ${INGREDIENTS[d.id].label === 'each' || INGREDIENTS[d.id].label === 'per lb' ? INGREDIENTS[d.id].label : 'for ' + INGREDIENTS[d.id].label}`;
+  const pickDeals = list => set({ deals: Object.fromEntries(list.map(d => [d.id, d.price])), dealsEnd: dealsEnd() });
   return [
+    deals.length > 0 && group('On sale in your area', `Average prices in grocery ads across your region through ${dayLabel(dealsEnd())}. Your store may differ, so check its ad. Pick some and we'll plan meals around them.`,
+      deals.map(d => choice({ k: 'deal' + d.id, on: d.id in a.deals, label: INGREDIENTS[d.id].name, note: `${price(d)}. Usually about ${money(d.usual)}`, pick: () => pickDeals(deals.filter(x => (x.id in a.deals) !== (x.id === d.id))) })),
+      h('button', { type: 'button', class: 'plain all', 'data-k': 'alldeals', onclick: () => pickDeals(deals.every(d => d.id in a.deals) ? [] : deals) }, deals.every(d => d.id in a.deals) ? 'Clear all' : 'Use them all')),
+    !a.zip && h('p', { class: 'note' }, 'Want to plan around sales? Add your ZIP code in the first question.'),
     group('More of this', 'Pick as many as you like, or skip for a mix.', LIKES.map(([id, label, photo]) => choice({ k: 'like' + id, on: a.likes.includes(id), label, photo, pick: () => set({ likes: toggle(a.likes, id) }) }))),
     group('None of this', null, AVOIDS.filter(x => !covered.has(x.id)).map(x => choice({ k: 'no' + x.id, on: a.avoid.includes(x.id), label: x.label, pick: () => set({ avoid: toggle(a.avoid, x.id) }) }))),
     h('p', { class: 'hint' }, h('strong', {}, 'Allergies: '), 'we filter by typical ingredients, but brands differ. Always read the label.'),
@@ -186,7 +206,7 @@ function findCosts() {
       worker.onmessage = ({ data }) => { if (data.key === costsFor) { costs = data; if (shown === 's5') draw(); } };
       worker.onerror = () => { costs = { least: null }; if (shown === 's5') draw(); };
     }
-    worker.postMessage({ key, answers: rest, prefs: state.prefs });
+    worker.postMessage({ key, fee: feeFor(a, 100), answers: rest, prefs: state.prefs });
   } catch { costs = { least: null }; }
 }
 const roundUp = n => Math.ceil(n / 5) * 5;
@@ -218,7 +238,9 @@ function moneyStep() {
   ];
 }
 
-const today = () => nextDays()[0];
+// A delivery fee comes out of the budget before any food does.
+const feeFor = (x, total) => (x.method === 'delivery' && deliveryFor(x.store, total, x.member).fee) || 0;
+const foodOnly = x => x.budget ? { ...x, budget: Math.max(1, x.budget - feeFor(x, x.budget)) } : x;
 
 function build() {
   const button = app.querySelector('[data-k="next"]');
@@ -228,7 +250,7 @@ function build() {
   setTimeout(() => {
     // A page left open past midnight would otherwise plan for yesterday.
     a = freshAnswers();
-    const slots = makePlan(a, { prefs: state.prefs, recent: state.recent, today: today() });
+    const slots = makePlan(foodOnly(a), { prefs: state.prefs, recent: state.recent, today: today() });
     if (!slots) { button.disabled = false; button.textContent = 'Make my plan'; draw(); say(STEPS.map(x => x.ready()).find(Boolean) || ''); return; }
     state.answers = a;
     state.plan = { answers: a, slots, checked: [], have: {} };
@@ -253,7 +275,8 @@ const change = patch => { state.plan = { ...state.plan, ...patch }; save(state);
 
 function results() {
   const p = state.plan, pa = p.answers, cart = currentCart();
-  const servings = p.slots.length * pa.people, over = pa.budget ? cart.total - pa.budget : 0;
+  const servings = p.slots.length * pa.people, fee = feeFor(pa, cart.total), over = pa.budget ? cart.total + fee - pa.budget : 0;
+  const saved = cart.items.filter(i => i.deal && !i.owned).reduce((n, i) => n + Math.max(0, i.packs * INGREDIENTS[i.id].price - i.cost), 0);
   const buying = cart.items.filter(i => !i.owned).length;
   return h('div', { class: 'results' },
     h('header', { class: 'summary' },
@@ -261,8 +284,9 @@ function results() {
         h('h1', { tabindex: -1 }, `${p.slots.length} meal${p.slots.length === 1 ? '' : 's'} from ${pa.storeName}`),
         h('p', {}, `For ${pa.people} ${pa.people === 1 ? 'person' : 'people'}. ${buying} things to buy. Best if you shop ${p.slots[0].date === today() ? 'today' : dayName(p.slots[0].date)}. `,
           cart.freshUsed < 0.995 ? `These meals use about ${Math.round(cart.freshUsed * 100)}% of the fresh food you buy.` : 'These meals use up all the fresh food you buy.'),
+        saved >= 1 && h('p', {}, h('strong', {}, `Planned around sales worth about ${money(saved)}. `), "Check your store's ad before you go."),
         over > 0 && h('p', { class: 'over' }, `This is ${money(over)} over your ${money(pa.budget)} budget, and the cheapest plan we found. Mark things you already have, or plan fewer days.`)),
-      h('div', { class: 'tag' }, h('small', {}, 'About'), h('strong', {}, '$' + Math.round(cart.total)), h('span', {}, `${money(cart.total / servings)} a serving`))),
+      h('div', { class: 'tag' }, h('small', {}, 'About'), h('strong', {}, '$' + Math.round(cart.total + fee)), h('span', {}, fee ? `with ${money(fee)} delivery` : `${money(cart.total / servings)} a serving`))),
     h('p', { class: 'hint est' }, 'Prices are our estimates, before tax. Your store will differ. ', h('a', { href: 'about.html' }, 'How this works')),
     h('div', { class: 'actions' },
       h('button', { class: 'second', onclick: () => { a = freshAnswers(); go('#q1'); } }, 'New plan'),
@@ -279,7 +303,7 @@ function remix() {
   const old = state.plan.answers;
   const days = old.days[0] < today() ? nextDays().filter(d => old.weekdays.includes(dateOf(d).getDay())) : old.days;
   const answers = { ...old, days };
-  const slots = makePlan(answers, { prefs: state.prefs, recent: state.plan.slots.map(x => x.recipe), have: ownedNow(), today: today() });
+  const slots = makePlan(foodOnly(answers), { prefs: state.prefs, recent: state.plan.slots.map(x => x.recipe), have: ownedNow(), today: today() });
   if (!slots) return;
   remember(slots);
   skips = {}; flash = 'all'; round++;
@@ -337,9 +361,9 @@ const recipeName = id => { const n = INGREDIENTS[id].name.toLowerCase(); return 
 function swap(i, lead = '') {
   const p = state.plan, old = p.slots[i].recipe, was = currentCart(), before = was.total;
   let skip = [...(skips[i] || []), old];
-  let slots = swapMeal(p.slots, i, p.answers, { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() });
+  let slots = swapMeal(p.slots, i, foodOnly(p.answers), { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() });
   // Been through them all: start the rotation again.
-  if (!slots) { skip = [old]; slots = swapMeal(p.slots, i, p.answers, { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() }); }
+  if (!slots) { skip = [old]; slots = swapMeal(p.slots, i, foodOnly(p.answers), { prefs: state.prefs, skip, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() }); }
   if (!slots) { say('Nothing else fits your answers for this meal.'); toast('Nothing else fits your answers for this meal.'); return; }
   skips[i] = skip;
   flash = i;
@@ -364,12 +388,14 @@ function cartList(cart) {
     const ing = INGREDIENTS[i.id], got = p.checked.includes(i.id);
     return h('li', { class: got ? 'got' : '', 'data-k': 'line' + i.id },
       h('label', {}, h('input', { type: 'checkbox', checked: got, 'data-k': 'got' + i.id, onchange: () => change({ checked: toggle(state.plan.checked, i.id) }) }),
-        h('span', {}, ing.name, h('small', {}, packLabel(i)))),
+        h('span', {}, ing.name, h('small', {}, i.deal && h('mark', {}, 'Sale'), packLabel(i)))),
       h('button', { class: 'plain small', 'data-k': 'have' + i.id, 'aria-label': `I already have ${ing.name}`, onclick: () => mark(i.id, true) }, 'Have it'),
+      findLink(p.answers.store, ing.name) && h('a', { class: 'small', href: findLink(p.answers.store, searchName(ing.name)), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Find ${ing.name} at ${p.answers.storeName}` }, 'Find'),
       editing === i.id ? priceForm(i) : h('button', { class: 'price', 'data-k': 'price' + i.id, 'aria-label': `${ing.name}, ${money(i.cost)}. Fix this price`, onclick: () => { editing = i.id; draw(); const f = document.getElementById('fix'); f.focus(); f.select(); } }, money(i.cost)));
   };
-  const spare = cart.items.filter(i => !i.owned && i.left / (i.packs * INGREDIENTS[i.id].pack) > 0.2 && INGREDIENTS[i.id].label !== 'per lb' && i.packs * INGREDIENTS[i.id].pack > 1);
+  const spare = cart.items.filter(i => !i.owned && i.left / (i.packs * i.pack) > 0.2 && INGREDIENTS[i.id].label !== 'per lb' && i.packs * i.pack > 1);
   return h('section', { class: 'cart', 'aria-label': 'Cart' },
+    p.answers.method === 'delivery' && delivery(cart),
     AISLES.map(aisle => {
       const items = cart.items.filter(i => !i.owned && INGREDIENTS[i.id].aisle === aisle);
       return items.length > 0 && [h('h2', {}, aisle), h('ul', { class: 'lines' }, items.map(line))];
@@ -382,6 +408,18 @@ function cartList(cart) {
       h('button', { class: 'plain small', 'data-k': 'need' + i.id, 'aria-label': `Add ${INGREDIENTS[i.id].name} to the cart`, onclick: () => mark(i.id, false) }, 'Buy it'))))],
     spare.length > 0 && h('details', {}, h('summary', {}, 'What will be left over'), h('ul', { class: 'spare' }, spare.map(i => h('li', {}, `${INGREDIENTS[i.id].name}: ${quantity(i.id, i.left)}`)))),
     receipt(cart));
+}
+
+const searchName = n => n.replace(/^(Canned|Fresh|Frozen) (?=ginger|diced|black|chick|white|kidney|tuna|coconut)/, '').replace(' or other short pasta', '').replace(' or hot sauce', '');
+
+function delivery(cart) {
+  const pa = state.plan.answers, mine = deliveryFor(pa.store, cart.total, pa.member);
+  const cost = d => d.none ? 'Not offered' : d.built ? 'In the prices' : d.fee == null ? 'See checkout' : d.fee ? money(d.fee) : 'No fee';
+  const line = (name, d, link) => h('li', {}, h('span', {}, link ? h('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, name) : name, h('small', {}, d.note)), h('b', {}, cost(d)));
+  return h('div', { class: 'delivery' }, h('h2', {}, 'Getting it delivered'),
+    h('ul', { class: 'lines' }, line(pa.storeName[0].toUpperCase() + pa.storeName.slice(1), mine, HOMES[pa.store])),
+    h('details', {}, h('summary', {}, 'Compare delivery fees elsewhere'), h('ul', { class: 'lines' }, deliveryChoices(cart.total, pa.member, pa.store).map(d => line(d.name, d, HOMES[d.id])))),
+    h('p', { class: 'hint' }, 'Fees checked in December 2026 and can change. Tips, service fees and higher online prices are not included.'));
 }
 
 function priceForm(i) {
@@ -445,9 +483,9 @@ async function copyList() {
 
 document.getElementById('forget').addEventListener('click', () => {
   if (!confirm('Erase your plan, answers, ratings and saved prices from this device?')) return;
-  forget(); state = load(); a = freshAnswers(); around = null; aroundNote = '';
-  go('#q1'); draw();
+  forget(); state = load(); a = freshAnswers(); go('#q1'); draw();
 });
 
 draw();
+loadDeals().then(() => { if (shown === 's3') draw(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

@@ -13,6 +13,8 @@ Answer five quick questions. Get a grocery list with estimated prices, and recip
 - Plans breakfasts, lunches and dinners for up to 12 people and 7 days
 - Shows what your week really costs before you pick a budget, then works within it and tells you plainly when it can't
 - Buys whole packages and picks meals that share them, so less food is wasted
+- Finds what grocery ads near your ZIP code have on sale, and plans meals around it
+- Handles in store, pickup or same day delivery, with memberships like Walmart+, Target Circle 360 and Sam's Club Plus
 - Learns from the meals you like and the ones you don't
 - Walks you through cooking one step at a time, with timers
 - Shares a whole plan in a link, with no server involved
@@ -30,6 +32,8 @@ About 50 recipes are written by hand. Thousands more are built by rules in `js/g
 ## Prices are estimates
 
 Some basics use US Bureau of Labor Statistics average prices for November 2026. The rest, and how each store compares, are rough guesses. There is no live store data.
+
+Sale prices are regional averages from USDA's weekly survey of grocery ads, which is public domain. `scripts/update_deals.py` reads the reports and a GitHub Action runs it every Friday and Saturday. If a report looks wrong, the script stops and keeps the old file. Expired sales are hidden.
 
 ## Run it
 
