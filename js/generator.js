@@ -59,26 +59,28 @@ const VEG = {
 // easy: made from things most kitchens have. cool: stirred in off the heat so it stays creamy.
 const SAUCES = {
   // asian
-  honeysoy: { word: 'Honey soy', style: 'asian', cuisine: 'chinese', easy: 1, uses: { soysauce: 4, honey: 2.5, garlic: 3, ginger: 1, vinegar: 1, cornstarch: 0.75 }, mix: 'Stir together the soy sauce, honey, vinegar, chopped garlic and grated ginger. Whisk in the cornstarch and [[water:0.33]].' },
+  honeysoy: { word: 'Honey soy', style: 'asian', cuisine: 'chinese', easy: 1, uses: { soysauce: 4, honey: 2.5, garlic: 3, ginger: 1, ricevinegar: 1, cornstarch: 0.75 }, mix: 'Stir together the soy sauce, honey, rice vinegar, chopped garlic and grated ginger. Whisk in the cornstarch and [[water:0.33]].' },
   peanut: { word: 'Peanut lime', style: 'asian', cuisine: 'thai', easy: 1, cool: 1, uses: { peanutbutter: 6, soysauce: 3.5, lime: 1, honey: 1.5, garlic: 2 }, mix: 'Whisk the peanut butter, soy sauce, lime juice, honey and finely chopped garlic with enough warm water to pour.' },
-  sriracha: { word: 'Spicy garlic', style: 'asian', cuisine: 'chinese', easy: 1, spicy: 1, uses: { soysauce: 4, hotsauce: 2, sugar: 1.5, garlic: 6, vinegar: 1, cornstarch: 0.75 }, mix: 'Stir together the soy sauce, hot sauce, sugar, vinegar and chopped garlic. Whisk in the cornstarch and [[water:0.33]].' },
-  gingerscallion: { word: 'Ginger and green onion', style: 'asian', cuisine: 'chinese', uses: { soysauce: 4, ginger: 2.5, greenonion: 5, vinegar: 1.5, sesameoil: 1, sugar: 1, garlic: 2, oil: 1.5 }, mix: 'Stir together the soy sauce, vinegar, sesame oil, sugar, a spoon of oil, grated ginger, chopped garlic and thinly sliced green onions.' },
-  gochujang: { word: 'Sweet chili gochujang', style: 'asian', cuisine: 'korean', spicy: 1, uses: { gochujang: 3, soysauce: 2, honey: 2, garlic: 4, vinegar: 1, sesameoil: 1 }, mix: 'Whisk the gochujang, soy sauce, honey, vinegar, sesame oil and chopped garlic with a splash of water.' },
+  sriracha: { word: 'Spicy garlic', style: 'asian', cuisine: 'chinese', easy: 1, spicy: 1, uses: { soysauce: 4, hotsauce: 2, sugar: 1.5, garlic: 6, ricevinegar: 1, cornstarch: 0.75 }, mix: 'Stir together the soy sauce, hot sauce, sugar, rice vinegar and chopped garlic. Whisk in the cornstarch and [[water:0.33]].' },
+  gingerscallion: { word: 'Ginger and green onion', style: 'asian', cuisine: 'chinese', uses: { soysauce: 4, ginger: 2.5, greenonion: 5, ricevinegar: 1.5, sesameoil: 1, sugar: 1, garlic: 2, oil: 1.5 }, mix: 'Stir together the soy sauce, rice vinegar, sesame oil, sugar, a spoon of oil, grated ginger, chopped garlic and thinly sliced green onions.' },
+  gochujang: { word: 'Sweet chili gochujang', style: 'asian', cuisine: 'korean', spicy: 1, uses: { gochujang: 3, soysauce: 2, honey: 2, garlic: 4, ricevinegar: 1, sesameoil: 1 }, mix: 'Whisk the gochujang, soy sauce, honey, rice vinegar, sesame oil and chopped garlic with a splash of water.' },
   misobutter: { word: 'Miso butter', style: 'asian', cuisine: 'japanese', cool: 1, uses: { miso: 3, butter: 3, honey: 1, garlic: 3, lime: 0.5 }, mix: 'Mash the miso, soft butter, honey, finely chopped garlic and lime juice together.' },
-  sesamegarlic: { word: 'Bulgogi style', style: 'asian', cuisine: 'korean', uses: { soysauce: 4, sesameoil: 1.5, garlic: 6, sugar: 2, vinegar: 1, sesameseed: 2, cornstarch: 0.75, apple: 0.5 }, mix: 'Grate the apple. Stir it together with the soy sauce, sesame oil, sugar, vinegar, chopped garlic and sesame seeds. Whisk in the cornstarch and [[water:0.33]].' },
+  sesamegarlic: { word: 'Bulgogi style', style: 'asian', cuisine: 'korean', uses: { soysauce: 4, sesameoil: 1.5, garlic: 6, sugar: 2, sesameseed: 2, cornstarch: 0.75, apple: 0.5, greenonion: 2, blackpepper: 0.25 }, mix: 'Grate the apple. Stir it together with the soy sauce, sesame oil, sugar, black pepper, chopped garlic, sliced green onions and sesame seeds. Whisk in the cornstarch and [[water:0.33]].' },
   hoisin: { word: 'Hoisin ginger', style: 'asian', cuisine: 'chinese', uses: { hoisin: 5, soysauce: 1.5, ginger: 1.5, garlic: 3, lime: 1 }, mix: 'Stir together the hoisin, soy sauce, lime juice, grated ginger and chopped garlic.' },
   blackpepper: { word: 'Black pepper butter', style: 'asian', cuisine: 'chinese', melt: 1, easy: 1, uses: { soysauce: 3.5, butter: 3, garlic: 6, sugar: 1.5, blackpepper: 2 }, mix: 'Stir together the soy sauce, sugar, chopped garlic and the black pepper, coarsely ground.' },
-  sweetsour: { word: 'Sweet and sour', style: 'asian', cuisine: 'chinese', uses: { vinegar: 4, sugar: 4, soysauce: 2, tomatopaste: 2, garlic: 2, cornstarch: 1 }, mix: 'Whisk the vinegar, sugar, soy sauce, tomato paste, cornstarch and chopped garlic with [[water:0.5]] until smooth.' },
+  sweetsour: { word: 'Sweet and sour', style: 'asian', cuisine: 'chinese', uses: { ricevinegar: 4, sugar: 4, soysauce: 2, tomatopaste: 2, garlic: 2, cornstarch: 1 }, mix: 'Whisk the rice rice vinegar, sugar, soy sauce, tomato paste, cornstarch and chopped garlic with [[water:0.5]] until smooth.' },
   limefish: { word: 'Lime and garlic', style: 'asian', cuisine: 'thai', spicy: 1, cool: 1, uses: { fishsauce: 2.5, lime: 2, sugar: 2, garlic: 3, jalapeno: 1 }, mix: 'Stir together the fish sauce, lime juice, sugar, finely chopped garlic and thinly sliced jalapeño until the sugar dissolves.' },
   redcurry: { word: 'Red curry', style: 'asian', cuisine: 'thai', spicy: 1, curry: 1, uses: { redcurry: 3, coconutmilk: 1, fishsauce: 1, sugar: 1, lime: 1 }, bloom: 'red curry paste', liquid: 'coconut milk, fish sauce and sugar', end: 'Squeeze in the lime.' },
+  koreanbbq: { word: 'Korean BBQ', style: 'asian', cuisine: 'korean', uses: { soysauce: 4, sugar: 2, garlic: 5, ginger: 1, sesameoil: 1.5, greenonion: 3, gochujang: 1, cornstarch: 0.5 }, mix: 'Stir together the soy sauce, sugar, gochujang, sesame oil, chopped garlic, grated ginger and sliced green onions. Whisk in the cornstarch and [[water:0.25]].' },
+  jeyuk: { word: 'Spicy Korean', style: 'asian', cuisine: 'korean', spicy: 1, uses: { gochujang: 2.5, soysauce: 2, sugar: 1.5, garlic: 5, ginger: 1, flakes: 0.5, sesameoil: 1, ricevinegar: 1 }, mix: 'Whisk the gochujang, soy sauce, sugar, rice vinegar, sesame oil, pepper flakes, chopped garlic and grated ginger with [[water:0.25]].' },
   teriyaki: { word: 'Teriyaki', style: 'asian', cuisine: 'japanese', easy: 1, uses: { soysauce: 4, honey: 2.5, sugar: 1, ginger: 1, garlic: 2, cornstarch: 0.75 }, mix: 'Stir together the soy sauce, honey, sugar, grated ginger and chopped garlic. Whisk in the cornstarch and [[water:0.33]].' },
-  shogayaki: { word: 'Ginger soy', style: 'asian', cuisine: 'japanese', uses: { soysauce: 3.5, ginger: 3, honey: 1.5, garlic: 1, vinegar: 1, sesameoil: 0.5 }, mix: 'Stir together the soy sauce, plenty of grated ginger, honey, vinegar, sesame oil and chopped garlic.' },
-  misoglaze: { word: 'Sweet miso', style: 'asian', cuisine: 'japanese', uses: { miso: 3, honey: 2, soysauce: 1, ginger: 1, vinegar: 1 }, mix: 'Whisk the miso, honey, soy sauce, vinegar and grated ginger with [[water:0.25]] until smooth.' },
-  ponzu: { word: 'Citrus soy', style: 'asian', cuisine: 'japanese', cool: 1, uses: { soysauce: 3, lemon: 0.5, lime: 0.75, sugar: 1, sesameoil: 0.5, greenonion: 2 }, mix: 'Stir together the soy sauce, lemon and lime juice, sugar, sesame oil and sliced green onions until the sugar dissolves.' },
-  kungpao: { word: 'Kung pao', style: 'asian', cuisine: 'chinese', spicy: 1, uses: { soysauce: 3, vinegar: 2, sugar: 1.5, cornstarch: 1, flakes: 1, garlic: 4, ginger: 1, sesameoil: 0.5 }, mix: 'Stir together the soy sauce, vinegar, sugar, sesame oil, pepper flakes, chopped garlic and grated ginger. Whisk in the cornstarch and [[water:0.33]].' },
-  yuxiang: { word: 'Chinese garlic sauce', style: 'asian', cuisine: 'chinese', uses: { soysauce: 3, vinegar: 2, sugar: 2, garlic: 6, ginger: 1.5, flakes: 0.5, cornstarch: 1, greenonion: 2 }, mix: 'Stir together the soy sauce, vinegar, sugar, pepper flakes, chopped garlic, grated ginger and sliced green onions. Whisk in the cornstarch and [[water:0.5]].', cook: 2 },
-  katsusauce: { word: 'Katsu', style: 'asian', cuisine: 'japanese', cool: 1, katsu: 1, uses: { worcestershire: 3, tomatopaste: 2, soysauce: 1, honey: 2, mustard: 0.5 }, mix: 'Stir together the Worcestershire sauce, tomato paste, soy sauce, honey and mustard until smooth.' },
-  jcurry: { word: 'Japanese', style: 'indian', cuisine: 'japanese', curry: 1, uses: { curry: 4, garam: 1, tomatopaste: 2, honey: 1.5, soysauce: 1.5, apple: 0.5, cornstarch: 2, salt: 0.75 }, bloom: 'curry powder, garam masala and tomato paste', liquid: 'grated apple, soy sauce, honey and salt, with the cornstarch whisked into the water first', water: 2, end: 'It should be thick and glossy, like gravy.' },
+  shogayaki: { word: 'Ginger soy', style: 'asian', cuisine: 'japanese', uses: { soysauce: 3.5, ginger: 3, honey: 1.5, garlic: 1, sugar: 0.33 }, mix: 'Stir together the soy sauce, plenty of grated ginger, honey, sugar and chopped garlic.' },
+  misoglaze: { word: 'Sweet miso', style: 'asian', cuisine: 'japanese', uses: { miso: 3, honey: 2, soysauce: 1, ginger: 1, ricevinegar: 1 }, mix: 'Whisk the miso, honey, soy sauce, rice vinegar and grated ginger with [[water:0.25]] until smooth.' },
+  ponzu: { word: 'Citrus soy', style: 'asian', cuisine: 'japanese', cool: 1, uses: { soysauce: 3, lemon: 1, ricevinegar: 1, sugar: 1, sesameoil: 0.5, greenonion: 2 }, mix: 'Stir together the soy sauce, lemon juice, rice vinegar, sugar, sesame oil and sliced green onions until the sugar dissolves.' },
+  kungpao: { word: 'Kung pao', style: 'asian', cuisine: 'chinese', spicy: 1, withP: 'peanuts', uses: { peanuts: 0.5, soysauce: 3, ricevinegar: 2, sugar: 1.5, cornstarch: 1, flakes: 1, garlic: 4, ginger: 1, sesameoil: 0.5 }, mix: 'Stir together the soy sauce, rice vinegar, sugar, sesame oil, pepper flakes, chopped garlic and grated ginger. Whisk in the cornstarch and [[water:0.33]].' },
+  yuxiang: { word: 'Chinese garlic sauce', style: 'asian', cuisine: 'chinese', uses: { soysauce: 3, ricevinegar: 2, sugar: 2, garlic: 6, ginger: 1.5, flakes: 0.5, cornstarch: 1, greenonion: 2 }, mix: 'Stir together the soy sauce, rice vinegar, sugar, pepper flakes, chopped garlic, grated ginger and sliced green onions. Whisk in the cornstarch and [[water:0.5]].', cook: 2 },
+  katsusauce: { word: '', style: 'asian', cuisine: 'japanese', cool: 1, katsu: 1, uses: { ketchup: 4, worcestershire: 3, soysauce: 1, sugar: 0.33, mustard: 0.5 }, mix: 'Stir together the ketchup, Worcestershire sauce, soy sauce, sugar and mustard for the katsu sauce.' },
+  jcurry: { word: 'Japanese', style: 'asian', cuisine: 'japanese', curry: 1, first: 12, uses: { butter: 3, flour: 0.19, curry: 6, garam: 0.5, tomatopaste: 1, honey: 1.5, soysauce: 1.5, apple: 0.5, potato: 1.5, salt: 0.75 }, mix: 'Grate the apple. Cut the potatoes into 1 inch chunks.', bloom: 'butter, then the flour and curry powder, and cook the roux for 2 minutes. Add the garam masala and tomato paste', liquid: 'grated apple, potatoes, soy sauce, honey and salt, stirring until smooth', water: 2.5, end: 'It should be thick and glossy, like gravy.' },
   // mexican
   chililime: { word: 'Chili lime', style: 'mexican', cuisine: 'mexican', easy: 1, uses: { chilipowder: 3, cumin: 1, lime: 2, garlic: 3, salt: 1.25, honey: 0.5, oil: 1.5 }, mix: 'Mix the chili powder, cumin, salt, honey, chopped garlic, lime juice and a spoon of oil with a splash of water.' },
   salsa: { word: 'Salsa', style: 'mexican', cuisine: 'mexican', cook: 4, easy: 1, uses: { salsa: 1.25, cumin: 1.5, lime: 1, salt: 0.5 }, mix: 'Stir the cumin, lime juice and salt into the salsa.' },
@@ -87,9 +89,9 @@ const SAUCES = {
   tinga: { word: 'Chipotle tomato', style: 'mexican', cuisine: 'mexican', cook: 6, spicy: 1, uses: { chipotle: 2, dicedtomato: 1, oregano: 1, cumin: 1, garlic: 4, salt: 1 }, mix: 'Chop the chipotle peppers and stir into the canned tomatoes with the oregano, cumin, salt and chopped garlic.' },
   enchilada: { word: 'Red enchilada', style: 'mexican', cuisine: 'mexican', cook: 4, uses: { enchilada: 1.25, cumin: 1, garlic: 2, lime: 0.5 }, mix: 'Stir the cumin, chopped garlic and lime juice into the enchilada sauce.' },
   citrus: { word: 'Citrus oregano', style: 'mexican', cuisine: 'mexican', uses: { lime: 1.5, oregano: 2, cumin: 1, garlic: 5, salt: 1.25, honey: 1, oil: 1.5 }, mix: 'Mix the lime juice, oregano, cumin, salt, honey, chopped garlic and a spoon of oil.' },
-  chimichurri: { word: 'Chimichurri', style: 'mexican', cuisine: 'mexican', cool: 1, drizzle: 1, uses: { parsley: 1, oil: 4, vinegar: 2, garlic: 3, oregano: 1, flakes: 0.5, salt: 1.25 }, mix: 'Chop the parsley very fine and stir it with the oil, vinegar, finely chopped garlic, oregano, pepper flakes and salt.' },
+  chimichurri: { word: 'Chimichurri', style: 'mexican', cuisine: 'mexican', cool: 1, drizzle: 1, uses: { parsley: 1, oil: 8, redwinevinegar: 2, garlic: 3, oregano: 1, flakes: 0.5, salt: 1 }, mix: 'Chop the parsley very fine and stir it with the oil, red wine vinegar, finely chopped garlic, oregano, pepper flakes and salt. Let it stand 10 minutes.' },
   // mediterranean
-  garlicpaprika: { word: 'Spanish garlic paprika', style: 'mediterranean', cuisine: 'european', uses: { oil: 3, garlic: 7, paprika: 3, lemon: 0.75, parsley: 0.5, flakes: 0.5, salt: 1.25 }, mix: 'Slice the garlic thin and mix it with the oil, smoked paprika, pepper flakes and salt. Keep the lemon juice and chopped parsley for the end.', later: ['lemon', 'parsley'] },
+  garlicpaprika: { word: 'Spanish garlic paprika', style: 'mediterranean', cuisine: 'european', uses: { oil: 3, garlic: 7, paprika: 3, lemon: 0.75, parsley: 0.5, flakes: 0.5, salt: 1.25 }, mix: 'Slice the garlic thin and chop the parsley.', pan: 'Turn the heat to medium low. Add the oil for the sauce and the sliced garlic and cook 1 to 2 minutes, until pale gold. Take the pan off the heat, stir in the smoked paprika, pepper flakes and salt, then [[water:0.2]], the lemon juice and the parsley.' },
   lemongarlic: { word: 'Lemon garlic', style: 'mediterranean', cuisine: 'european', melt: 1, easy: 1, uses: { lemon: 1, garlic: 6, italian: 2, butter: 3, salt: 1.25 }, mix: 'Mix the lemon juice, chopped garlic, Italian seasoning and salt.' },
   cuminlemon: { word: 'Cumin lemon', style: 'mediterranean', cuisine: 'middleeast', easy: 1, uses: { cumin: 2, paprika: 1.5, lemon: 1, garlic: 4, honey: 1, salt: 1.25, oil: 1.5 }, mix: 'Mix the cumin, smoked paprika, lemon juice, honey, chopped garlic, salt and a spoon of oil.' },
   tahini: { word: 'Lemon tahini', style: 'mediterranean', cuisine: 'middleeast', drizzle: 1, cool: 1, uses: { tahini: 6, lemon: 1, garlic: 2, cumin: 1, salt: 1.25 }, mix: 'Whisk the tahini, lemon juice, finely chopped garlic, cumin and salt with cold water, a spoonful at a time, until pale and pourable.' },
@@ -113,9 +115,9 @@ const SAUCES = {
   peanutcurry: { word: 'Peanut coconut', style: 'indian', cuisine: 'thai', curry: 1, uses: { coconutmilk: 1, peanutbutter: 4, curry: 3, soysauce: 2, garlic: 3, ginger: 1, lime: 1, sugar: 0.5 }, bloom: 'curry powder, chopped garlic and grated ginger', liquid: 'coconut milk, peanut butter, soy sauce and sugar', end: 'Squeeze in the lime.' },
   garamtomato: { word: 'Garam masala tomato', style: 'indian', cuisine: 'indian', curry: 1, uses: { dicedtomato: 1, garam: 3, coriander: 2, garlic: 5, ginger: 2, butter: 2, honey: 0.5, salt: 1.5, cream: 0.33 }, bloom: 'butter, garam masala, coriander, chopped garlic and grated ginger', liquid: 'canned tomatoes, honey and salt', end: 'Stir in the cream.' },
   // comfort
-  dijoncream: { word: 'Dijon cream', style: 'comfort', cuisine: 'european', uses: { cream: 0.75, mustard: 3, garlic: 3, parsley: 0.25, lemon: 0.25, salt: 0.75, blackpepper: 0.5 }, mix: 'Whisk the cream with the mustard, chopped garlic, salt and black pepper. Keep the chopped parsley and lemon juice for the end.', later: ['parsley', 'lemon'], cook: 3 },
-  paprikacream: { word: 'Paprika cream', style: 'comfort', cuisine: 'european', cool: 1, uses: { paprika: 3, sourcream: 0.75, tomatopaste: 1, garlic: 3, salt: 1 }, mix: 'Stir the smoked paprika, tomato paste, chopped garlic and salt into the sour cream.' },
-  buffalo: { word: 'Buffalo', style: 'comfort', cuisine: 'american', spicy: 1, melt: 1, uses: { hotsauce: 4, butter: 3, vinegar: 1, garlic: 2, honey: 0.5 }, mix: 'Stir together the hot sauce, vinegar, honey and chopped garlic.' },
+  dijoncream: { word: 'Dijon cream', style: 'comfort', cuisine: 'european', uses: { cream: 1, mustard: 2, garlic: 3, parsley: 0.25, lemon: 0.25, salt: 0.75, blackpepper: 0.5 }, mix: 'Stir the chopped garlic, salt and black pepper into the cream. Keep the mustard, chopped parsley and lemon juice for the end.', later: ['mustard', 'parsley', 'lemon'], cook: 3 },
+  paprikacream: { word: 'Paprika cream', style: 'comfort', cuisine: 'european', uses: { oil: 1, paprika: 2, sourcream: 0.75, tomatopaste: 1, garlic: 3, salt: 1 }, mix: 'Chop the garlic.', pan: 'Turn the heat to medium low. Cook the garlic in the oil for the sauce for 30 seconds, add the smoked paprika and tomato paste, and stir for 45 seconds. Add [[water:0.33]] and the salt, take the pan off the heat, wait a minute, then stir in the sour cream.' },
+  buffalo: { word: 'Buffalo', style: 'comfort', cuisine: 'american', spicy: 1, melt: 1, uses: { franks: 6, butter: 3, garlic: 1 }, mix: 'Stir the chopped garlic into the hot sauce.' },
   honeymustard: { word: 'Honey mustard', style: 'comfort', cuisine: 'american', melt: 1, easy: 1, uses: { mustard: 4, honey: 3, garlic: 3, butter: 1, salt: 0.5 }, mix: 'Stir together the mustard, honey, chopped garlic and salt.' },
   bbq: { word: 'BBQ', style: 'comfort', cuisine: 'american', easy: 1, uses: { bbq: 0.75, vinegar: 1.5, paprika: 1, salt: 0.5 }, mix: 'Stir the vinegar, smoked paprika and salt into the barbecue sauce.' },
   maplemustard: { word: 'Maple mustard', style: 'comfort', cuisine: 'american', melt: 1, uses: { maple: 3, mustard: 3, paprika: 1, garlic: 3, butter: 1, salt: 0.5 }, mix: 'Whisk the maple syrup, mustard, smoked paprika, chopped garlic and salt.' },
@@ -157,23 +159,23 @@ const DISHES = {
   noodles: { plural: 'noodles', photo: 'noodles', gear: PANPOT, mins: 25, styles: 'asian', not: 'salmon', uses: { spaghetti: 12, oil: 2, salt: 1 }, boil: 'spaghetti' },
   ricenoodles: { plural: 'rice noodles', photo: 'noodles', gear: PANPOT, mins: 25, styles: 'asian', not: 'salmon', uses: { ricenoodles: 8, oil: 2 }, first: 'Soak or boil the rice noodles as the package says, then rinse them under cold water so they stay loose.', toss: 'rice noodles' },
   lettucewraps: { plural: 'lettuce wraps', photo: 'tacos', gear: PAN, mins: 20, styles: 'asian', not: 'salmon steak', noveg: 'brussels broccoli asparagus eggplant', uses: { romaine: 1.5, oil: 2 }, last: 'Separate the romaine leaves and spoon the filling into them.' },
-  friedrice: { plural: 'fried rice', photo: 'friedrice', gear: PANPOT, mins: 35, fancy: 2, styles: 'asian', not: 'salmon steak', sauces: 'honeysoy sriracha gingerscallion gochujang sesamegarlic blackpepper', uses: { rice: 1.5, egg: 3, oil: 4 } },
-  noodlesoup: { plural: 'noodle soup', photo: 'noodles', gear: [['stove', 'pot']], mins: 30, form: 'brothy', styles: 'asian', not: 'salmon steak', sauces: 'gingerscallion gochujang misobutter sesamegarlic sriracha limefish', noveg: 'eggplant brussels asparagus', uses: { broth: 6, ricenoodles: 6, oil: 1 } },
+  friedrice: { plural: 'fried rice', photo: 'friedrice', gear: PANPOT, mins: 35, fancy: 2, styles: 'asian', not: 'salmon steak', sauces: 'honeysoy sriracha gingerscallion gochujang blackpepper', uses: { rice: 1.5, egg: 3, oil: 4 } },
+  noodlesoup: { plural: 'noodle soup', photo: 'noodles', gear: [['stove', 'pot']], mins: 30, form: 'brothy', styles: 'asian', not: 'salmon steak', sauces: 'gingerscallion gochujang misobutter sriracha limefish', noveg: 'eggplant brussels asparagus', uses: { broth: 6, ricenoodles: 6, oil: 1 } },
   tacos: { plural: 'tacos', photo: 'tacos', gear: PAN, mins: 25, styles: 'mexican', uses: { corntortilla: 12, oil: 2 }, last: 'Char the tortillas in a dry pan for 30 seconds a side, then fill them.' },
   burritos: { plural: 'burritos', photo: 'wrap', gear: PANPOT, mins: 35, styles: 'mexican', not: 'shrimp', uses: { tortilla: 8, rice: 0.75, cheddar: 0.75, oil: 2 }, first: RICE, last: 'Fill the tortillas with rice, the filling and cheddar. Roll tightly and toast seam down in the pan until golden.' },
   quesadillas: { plural: 'quesadillas', photo: 'quesadilla', gear: PAN, mins: 25, styles: 'mexican comfort', not: 'salmon smokedsausage sausage whitebeans', sauces: 'chililime smoky tinga enchilada citrus bbq', noveg: 'carrot greenbean asparagus brussels broccoli cauliflower', uses: { tortilla: 8, cheddar: 2, oil: 2 }, last: 'Spread over half of each tortilla with the cheddar, fold, and cook in a clean pan for 3 minutes a side until crisp.' },
   loadedsweet: { plural: 'loaded sweet potatoes', photo: 'potato', gear: [['stove', 'pan', 'microwave']], mins: 25, styles: 'mexican mediterranean comfort', not: 'salmon sausage', noveg: 'sweetpotato', uses: { sweetpotato: 4, oil: 2, salt: 0.5 }, first: 'Stab the whole sweet potatoes all over with a fork. Microwave until soft, turning halfway. Four take 15 to 20 minutes, one takes about 6.', last: 'Split the sweet potatoes, salt the insides, and pile the filling on top.' },
-  bibimbap: { plural: 'bibimbap bowls', photo: 'bowl', gear: PANPOT, mins: 35, fancy: 2, styles: 'asian', only: 'groundbeef steak chickenthigh chickenbreast porkchop tofu groundpork plantground', sauces: 'gochujang sesamegarlic gingerscallion', noveg: 'cabbage peas corn', uses: { rice: 1.5, egg: 4, oil: 3, sesameoil: 1 }, first: RICE, last: 'Fry the eggs in a spoon of oil until the whites and yolks are firm. Spoon the rice into bowls, drizzle with the sesame oil, and arrange everything on top with an egg.' },
-  udon: { plural: 'stir fried udon', photo: 'noodles', gear: PAN, mins: 25, styles: 'asian', not: 'salmon', sauces: 'teriyaki shogayaki misoglaze honeysoy blackpepper sesamegarlic gochujang yuxiang', uses: { udon: 21, oil: 2 }, first: 'Pour boiling water over the udon in a bowl, wait a minute until they loosen, then drain.', toss: 'udon' },
-  katsu: { plural: 'katsu with rice', photo: 'bowl', gear: PANPOT, mins: 40, fancy: 2, form: 'crumbed', styles: 'asian', only: 'chickenbreast porkchop tofu', sauces: 'katsusauce', noveg: 'mushroom eggplant spinach kale peas corn snappea bokchoy', uses: { rice: 1.5, flour: 0.5, egg: 2, breadcrumbs: 1.5, oil: 6, salt: 0.75 }, first: RICE },
-  cutlets: { plural: 'cutlets', photo: 'tray', gear: PAN, mins: 35, fancy: 2, form: 'crumbed', styles: 'comfort italian mediterranean', only: 'chickenbreast porkchop', sauces: 'honeymustard creamyherb buffalo dijoncream parsleybutter paprikacream lemongarlic yogurtherb marinara piccata garlicbutter', uses: { flour: 0.5, egg: 2, breadcrumbs: 1.5, oil: 6, salt: 0.75 } },
+  bibimbap: { plural: 'bibimbap bowls', photo: 'bowl', gear: PANPOT, mins: 40, fancy: 2, cuisine: 'korean', styles: 'asian', only: 'groundbeef steak chickenthigh chickenbreast porkchop tofu groundpork plantground', sauces: 'gochujang sesamegarlic koreanbbq jeyuk', onlyveg: 'carrot spinach mushroom eggplant bokchoy zucchini', uses: { rice: 1.5, egg: 4, oil: 4, sesameoil: 2, gochujang: 2, sugar: 0.33 }, first: RICE, last: 'Spoon everything into a bowl and wipe out the pan. Fry the eggs in [[oil:1]] until the whites and yolks are firm. Stir [[gochujang:2]], [[sesameoil:1]], the sugar and [[water:0.06]] into a drizzle. Spoon the rice into bowls, arrange everything on top with an egg, and add the drizzle to mix in at the table.' },
+  udon: { plural: 'stir fried udon', photo: 'noodles', gear: PAN, mins: 25, styles: 'asian', not: 'salmon', more: 1.3, sauces: 'teriyaki shogayaki misoglaze honeysoy blackpepper sesamegarlic gochujang yuxiang', uses: { udon: 28, oil: 2 }, first: 'Pour boiling water over the udon in a bowl, wait a minute until they loosen, then drain. If they are frozen, boil them for 1 minute instead.', toss: 'udon' },
+  katsu: { plural: 'katsu with rice', photo: 'bowl', gear: PANPOT, mins: 50, fancy: 2, form: 'crumbed', styles: 'asian', only: 'chickenbreast porkchop tofu', sauces: 'katsusauce', noveg: 'mushroom eggplant spinach kale peas corn snappea bokchoy cabbage', uses: { rice: 1.5, cabbage: 0.25, flour: 0.5, egg: 2, panko: 2, oil: 10, salt: 0.75 }, first: RICE },
+  cutlets: { plural: 'cutlets', photo: 'tray', gear: PAN, mins: 45, fancy: 2, form: 'crumbed', styles: 'comfort italian mediterranean', only: 'chickenbreast porkchop', sauces: 'honeymustard creamyherb buffalo dijoncream parsleybutter paprikacream lemongarlic yogurtherb marinara piccata garlicbutter', uses: { flour: 0.5, egg: 2, panko: 2, oil: 10, salt: 0.75 } },
   stuffedpeppers: { plural: 'stuffed peppers', photo: 'tray', gear: [['stove', 'pan', 'oven', 'sheet']], mins: 50, fancy: 3, form: 'stuffed', styles: 'mexican italian mediterranean', only: 'groundbeef groundturkey groundpork blackbeans whitebeans chickpeas lentils kidneybeans plantground', sauces: 'enchilada tinga salsa marinara creamytomato arrabbiata spicedtomato olivecaper', noveg: 'pepper broccoli asparagus brussels greenbean', uses: { pepper: 4, oil: 2, mozzarella: 1 } },
   pasta: { plural: 'pasta', photo: 'pasta', gear: PANPOT, mins: 25, styles: 'italian', uses: { penne: 12, oil: 2, salt: 1 }, boil: 'pasta' },
   orzo: { plural: 'one pan orzo', photo: 'pasta', gear: PAN, mins: 30, form: 'onepan', styles: 'italian mediterranean', not: 'salmon steak', sauces: 'marinara creamytomato garlicbutter sundriedcream arrabbiata lemoncream piccata lemongarlic olivecaper spicedtomato', uses: { orzo: 10, broth: 3.5, oil: 2 } },
   gnocchi: { plural: 'crispy gnocchi', photo: 'pasta', gear: PAN, mins: 25, styles: 'italian', not: 'chickpeas whitebeans lentils halloumi', uses: { gnocchi: 24, oil: 4 }, first: 'Fry the gnocchi straight from the package in a good spoon of the oil over medium high heat, without stirring much, until golden and crisp, about 8 minutes. Tip onto a plate.', last: 'Toss the gnocchi back in for a minute so it stays crisp outside.' },
   flatbread: { plural: 'naan pizzas', photo: 'quesadilla', gear: [['stove', 'pan', 'oven', 'sheet']], mins: 25, form: 'pizza', styles: 'italian comfort', not: 'salmon steak chickpeas tofu tempeh kidneybeans lentils whitebeans', sauces: 'marinara pesto creamytomato arrabbiata bbq', noveg: 'carrot sweetpotato greenbean peas cabbage brussels cauliflower', uses: { naan: 4, mozzarella: 1.5, oil: 2 } },
   couscous: { plural: 'couscous bowls', photo: 'bowl', gear: PANPOT, mins: 25, styles: 'mediterranean', uses: { couscous: 1.6, oil: 2, salt: 0.5 }, first: 'Boil as much water as you have couscous, with the salt. Stir in the couscous, cover, take off the heat for 5 minutes, then fluff with a fork and a little oil.', last: 'Pile everything over the couscous.' },
-  quinoa: { plural: 'quinoa bowls', photo: 'salad', gear: PANPOT, mins: 30, fancy: 2, styles: 'mediterranean mexican asian', uses: { quinoa: 1.5, oil: 2, salt: 0.5 }, first: 'Rinse the quinoa. Bring it to a boil in twice as much salted water, then cover and simmer on low for 15 minutes. Let it sit 5 minutes and fluff.', last: 'Pile everything over the quinoa.' },
+  quinoa: { plural: 'quinoa bowls', photo: 'salad', gear: PANPOT, mins: 30, fancy: 2, styles: 'mediterranean mexican', uses: { quinoa: 1.5, oil: 2, salt: 0.5 }, first: 'Rinse the quinoa. Bring it to a boil in twice as much salted water, then cover and simmer on low for 15 minutes. Let it sit 5 minutes and fluff.', last: 'Pile everything over the quinoa.' },
   pitas: { plural: 'warm pitas', photo: 'wrap', gear: PAN, mins: 25, styles: 'mediterranean', noveg: 'broccoli greenbean peas', uses: { pita: 6, oil: 2 }, last: 'Warm the pitas in the dry pan and stuff them.' },
   curry: { plural: 'curry', photo: 'curry', gear: PANPOT, mins: 40, form: 'curry', styles: 'indian asian', not: 'groundbeef groundturkey groundpork porkchop steak plantground tempeh', uses: { rice: 1.5, onion: 1, oil: 2 } },
   naancurry: { plural: 'curry and naan', photo: 'curry', gear: PAN, mins: 35, form: 'curry', styles: 'indian', not: 'tempeh', uses: { naan: 4, onion: 1, oil: 2 } },
@@ -274,7 +276,7 @@ function main([kind, pid, v1, v2, sid, tid]) {
   const base = { ...d.uses };
   if (kind === 'orzo') base.broth = ORZO_BROTH[sid] ?? 3.5;
   if (form === 'tray' && ids.length === 2) base.potato = 1;
-  const sauce = { ...s.uses, ...LESS[kind]?.[sid] };
+  const sauce = scale({ ...s.uses, ...LESS[kind]?.[sid] }, d.more || 1);
   // Broth, smoked sausage and halloumi bring plenty of salt of their own.
   if (sauce.salt && (base.broth >= 3 || pid === 'smokedsausage' || pid === 'halloumi')) sauce.salt *= 0.4;
   if (form === 'pizza' && s.melt) delete sauce.butter;
@@ -285,8 +287,10 @@ function main([kind, pid, v1, v2, sid, tid]) {
   const words = vs => listed(vs.map(v => v.word)), cuts = hard.map(v => v.prep);
   const longest = Math.max(0, ...hard.map(v => v.pan)), lateMins = Math.max(0, ...late.map(v => v.pan));
   const cool = s.cool && !(form === 'tray' && sid === 'misobutter'), simmer = cool ? 0 : s.cook || 1;
-  const later = (s.later || []).filter(id => sauce[id]), stirLater = later.length ? ` Off the heat, stir in ${listed(later.map(id => tok(id, sauce[id]) + (id === 'lemon' ? ' juice' : '')))}.` : '';
-  const mix = s.mix && s.mix + split(Object.fromEntries(Object.entries(sauce).filter(([id]) => !later.includes(id))), uses), topPrep = top?.prep && top.prep + split(top.uses, uses);
+  const later = (s.later || []).filter(id => sauce[id]), stirLater = later.length ? ` Off the heat, stir in ${listed(later.map(id => ['lemon', 'lime'].includes(id) ? `the juice of ${tok(id, sauce[id])}` : tok(id, sauce[id])))}.` : '';
+  const sauceHint = split(Object.fromEntries(Object.entries(sauce).filter(([id]) => !later.includes(id))), uses);
+  const mix = s.mix && s.mix + (s.pan ? '' : sauceHint);
+  const topPrep = top?.prep && top.prep + split(top.uses, uses);
   const finish = top ? ` ${top.say}${top.prep ? '' : split(top.uses, uses, ['oil']).replace(' here and save the rest', '')}` : '';
   const gravy = sid === 'gravy', butter = s.melt && sauce.butter ? ' and the butter' : '';
   const cutting = [cuts.length && `Cut ${listed(cuts)}.`, p.prep].filter(Boolean).join(' ');
@@ -308,8 +312,8 @@ function main([kind, pid, v1, v2, sid, tid]) {
     const second = !late.length ? '' : hard.length ? ` Add the ${words(late)} for the last ${mins(lateMins)}.` : `Cook the ${words(late)} in ${oil} with a pinch of salt for ${mins(lateMins)}.`;
     return onions + first + second;
   };
-  const reduce = `Pour in the sauce${butter}, scrape up the browned bits, and simmer ${simmer > 1 ? `about ${mins(simmer)}, until it coats a spoon` : 'for 1 minute, until glossy'}.`;
-  const back = `Return the ${p.word} and any juices for 1 minute, just to heat through.${stirLater}`;
+  const reduce = s.pan ? s.pan + sauceHint.replace(' here and save the rest', ' for the sauce') : `Pour in the sauce${butter}, scrape up the browned bits, and simmer ${simmer > 1 ? `about ${mins(simmer)}, until it coats a spoon` : 'for 1 minute, until glossy'}.`;
+  const back = `Return the ${p.word}${s.withP ? ` and the ${s.withP}` : ''} and any juices for 1 minute, just to heat through.${stirLater}`;
   const lemonLate = sid === 'lemoncream' ? ' Take it off the heat and stir in the lemon juice.' : '';
   const onTop = s.drizzle ? ' Drizzle with the sauce.' : '';
   const steps = [];
@@ -331,7 +335,7 @@ function main([kind, pid, v1, v2, sid, tid]) {
     const browned = !['shrimp', 'salmon'].includes(pid) && !p.one, cooking = SIMMER[pid] ?? 8;
     steps.push(kind === 'curry' ? RICE : 'Keep the naan ready to warm at the end.', prep);
     steps.push(`${browned ? `${season}Brown the ${p.word} in half the oil over medium high heat for 3 minutes and move to a plate. It finishes in the sauce. ` : ''}Cook the onion in ${browned ? 'the rest of the oil' : 'the oil'} over medium heat for 6 minutes, until golden. Add the ${s.bloom} and stir for 1 minute, until it smells amazing.`);
-    steps.push(`Add the ${s.liquid}, plus ${tok('water', s.water || 0.75)}.${hard.length ? ` ${gap >= 3 ? `Add the ${hard[0].word} and simmer, covered, for ${mins(gap)}. Add the ${hard[1].word} and cook ${mins(hard[1].pan)} more.` : `Add the ${words(hard)} and simmer, covered, for ${mins(longest)}.`}` : ''}`);
+    steps.push(`Add the ${s.liquid}, plus ${tok('water', s.water || 0.75)}.${s.first ? ` Simmer, covered, for ${mins(s.first)}.` : ''}${hard.length ? ` ${gap >= 3 ? `Add the ${hard[0].word} and simmer, covered, for ${mins(gap)}. Add the ${hard[1].word} and cook ${mins(hard[1].pan)} more.` : `Add the ${words(hard)} and simmer, covered, for ${mins(longest)}.`}` : ''}`);
     steps.push(`Add the ${p.word} and simmer, uncovered, about ${mins(cooking)}, ${p.veg ? 'until hot through and the sauce has thickened' : p.safe}.${late.length ? ` Stir in the ${words(late)} for the last ${mins(late.some(v => v.word === 'kale') ? 4 : 2)}.` : ''}${s.end ? ' ' + s.end : ''}`);
     steps.push(`Taste, and add salt if it needs it. Serve ${kind === 'curry' ? 'over the rice' : 'with the naan, warmed in a dry pan'}.${finish}`);
     total = 20 + longest + cooking + (browned ? 3 : 0);
@@ -366,12 +370,15 @@ function main([kind, pid, v1, v2, sid, tid]) {
     const flat = pid === 'chickenbreast' ? 'Slice each chicken breast in half through the side to make thin cutlets.' : pid === 'porkchop' ? 'Pound the pork chops to about half an inch thick between two sheets of plastic.' : 'Cut the tofu into 4 thick slabs and press them dry with a towel.';
     const done = pid === 'porkchop' ? 'deep golden and 145F inside' : pid === 'tofu' ? 'deep golden and crisp' : 'deep golden and 165F inside';
     if (d.first) steps.push(d.first);
-    steps.push(`${flat} ${[cuts.length && `Cut ${listed(cuts)}.`, topPrep, mix].filter(Boolean).join(' ')}`);
+    steps.push(`${flat} ${[cuts.length && `Cut ${listed(cuts)}.`, kind === 'katsu' && `Shred ${tok('cabbage', base.cabbage)} as fine as you can and keep it in ice water, then drain it well.`, topPrep, mix].filter(Boolean).join(' ')}`);
     steps.push(`Season the ${p.word} with ${tok('salt', d.uses.salt)}. Set out three plates: the flour, the eggs beaten with a splash of water, and the breadcrumbs. Coat each piece in flour, then egg, then press it into the crumbs.`);
     steps.push(`${softened('a spoon of the oil')} Move to a plate and wipe out the pan.`);
-    steps.push(`Heat the rest of the oil over medium heat until a crumb sizzles. Fry the ${p.word} for 3 to 4 minutes a side, until ${done}, in batches so the pan isn't crowded. Rest on a rack or paper towel and sprinkle with a little salt.`);
-    steps.push(`${cool ? '' : `Pour off the oil, warm the sauce${butter} in the pan for ${mins(Math.max(1, simmer))},${stirLater ? stirLater.replace(' Off the heat, stir in', ' take it off the heat, stir in').replace(/\.$/, ',') : ''} and spoon it over. `}Slice and serve with the ${words(veg)}${cool ? ' and the sauce on the side' : ''}${kind === 'katsu' ? ' over the rice' : ''}.${lemonLate}${finish}`);
-    total = 25 + longest + (kind === 'katsu' ? 5 : 0);
+    steps.push(`Heat the rest of the oil over medium heat until a crumb sizzles. It should be about a quarter inch deep, so use at least 6 tbsp in any pan and add more between batches if it runs low. Fry the ${p.word} for 3 to 4 minutes a side, until ${done}, in batches so the pan isn't crowded. Rest on a rack or paper towel and sprinkle with a little salt.`);
+    const warm = s.pan ? `Pour off the oil and wipe the pan. ${reduce} Spoon it over. ` : `Pour off the oil, warm the sauce${butter} in the pan for ${mins(Math.max(1, simmer))},${stirLater ? stirLater.replace(' Off the heat, stir in', ' take it off the heat, stir in').replace(/\.$/, ',') : ''} and spoon it over. `;
+    steps.push(kind === 'katsu'
+      ? `Slice and lay over the rice with the ${words(veg)} and the shredded cabbage. Serve the sauce on the side.${finish}`
+      : `${cool ? '' : warm}Slice and serve with the ${words(veg)}${cool ? ' and the sauce on the side' : ''}.${lemonLate}${finish}`);
+    total = 35 + longest + (kind === 'katsu' ? 10 : 0);
   } else if (form === 'stuffed') {
     steps.push(`Heat the oven to 425F. Halve the peppers from top to bottom, scoop out the seeds, and roast cut side down on a baking sheet for 15 minutes. ${prep}`);
     steps.push(brown(), `${softened()} Pour in the sauce${butter}, return the ${p.word}, and simmer 4 minutes, until thick enough to mound on a spoon.`);
@@ -387,7 +394,7 @@ function main([kind, pid, v1, v2, sid, tid]) {
     total = 25 + p.pan + longest;
   } else {
     if (d.boil) steps.push('Put a large pot of well salted water on to boil.');
-    else if (d.first) steps.push(d.first + split(base, uses, ['salt', 'oil', 'rice', 'quinoa', 'couscous', 'sesameoil', 'egg', 'flour', 'breadcrumbs']));
+    else if (d.first) steps.push(d.first + split(base, uses, ['salt', 'oil', 'rice', 'quinoa', 'couscous', 'sesameoil', 'egg', 'flour', 'breadcrumbs', 'gochujang', 'sugar']));
     steps.push(prep, brown());
     const boiling = d.boil ? `While the vegetables cook, boil the ${d.boil} until just tender. Save a mug of the water, then drain. ` : '';
     const toss = d.boil || d.toss, splash = d.boil ? 'a splash of the saved water' : 'a splash of water';
@@ -406,8 +413,8 @@ function main([kind, pid, v1, v2, sid, tid]) {
   }
 
   return {
-    name: `${s.word} ${p.one || p.word} ${d.plural}`, side: `with ${words(veg)}${top ? `, topped with ${top.word}` : ''}`, kind, sauce: s.word, sign: `${kind}.${pid}.${sid}`,
-    style: s.style, cuisine: s.cuisine, meals: ['l', 'd'], mins: Math.ceil((Math.max(d.mins, total) + (p.slow || 0)) / 5) * 5, fancy: Math.max(d.fancy || 1, top ? 2 : 1, s.easy ? 1 : 2),
+    name: kind === 'katsu' ? `${cap(p.one || p.word)} katsu with rice` : `${s.word} ${p.one || p.word} ${d.plural}`, side: `with ${words(veg)}${top ? `, topped with ${top.word}` : ''}`, kind, sauce: s.word, sign: `${kind}.${pid}.${sid}`,
+    style: s.style, cuisine: d.cuisine || s.cuisine, meals: ['l', 'd'], mins: Math.ceil((Math.max(d.mins, total) + (p.slow || 0)) / 5) * 5, fancy: Math.max(d.fancy || 1, top ? 2 : 1, s.easy ? 1 : 2),
     gear: d.gear, uses, steps: steps.filter(Boolean).map(x => x.trim()), spicy: !!s.spicy, photo: pid === 'salmon' && kind === 'tray' ? 'salmon' : d.photo,
   };
 }
@@ -416,7 +423,7 @@ function cold([hold, pid, c1, c2, did]) {
   const h = HOLDERS[hold], p = READY[pid], d = DRESSINGS[did];
   return {
     name: `${d.word} ${p.one || p.word} ${h.plural}`, side: `with ${CRUNCH[c1].word} and ${CRUNCH[c2].word}`, kind: hold, sauce: d.word, sign: `${hold}.${pid}.${did}`,
-    style: d.style, cuisine: d.cuisine, meals: hold.endsWith('salad') ? ['l', 'd'] : ['l'], fancy: 1, mins: 12, gear: [[]], uses: add(h.uses, { [pid]: p.n, [c1]: CRUNCH[c1].n, [c2]: CRUNCH[c2].n }, d.uses),
+    style: d.style, cuisine: d.cuisine, meals: ['l'], fancy: 1, mins: 12, gear: [[]], uses: add(h.uses, { [pid]: p.n, [c1]: CRUNCH[c1].n, [c2]: CRUNCH[c2].n }, d.uses),
     steps: [`${p.prep}${hold.endsWith('salad') ? '' : p.mash || ''} ${CRUNCH[c1].prep} ${CRUNCH[c2].prep}`, `${d.mix} Mix it with the ${p.word}, then taste for salt.`, h.last], spicy: !!d.spicy, photo: h.photo,
   };
 }
@@ -462,6 +469,17 @@ function clash(kind, pid, sid) {
   if (sid === 'limefish' && has('noodles friedrice tray', kind)) return true;
   if ((sid === 'redcurry' || sid === 'jcurry') && kind !== 'curry') return true;
   if (sid === 'katsusauce' && kind !== 'katsu') return true;
+  if (has('koreanbbq jeyuk', sid) && !has('steak groundbeef porkchop groundpork chickenthigh chickenbreast tofu plantground', pid)) return true;
+  if (sid === 'sesamegarlic' && !has('steak groundbeef porkchop groundpork chickenthigh chickenbreast tofu plantground', pid)) return true;
+  if (sid === 'garlicpaprika' && !has('chickenbreast chickenthigh shrimp porkchop chickpeas sausage', pid)) return true;
+  if (sid === 'buffalo' && has('steak kidneybeans whitebeans tempeh groundbeef groundturkey', pid)) return true;
+  if (has('dijoncream paprikacream', sid) && has('kidneybeans whitebeans chickpeas tempeh tofu shrimp', pid)) return true;
+  if (sid === 'kungpao' && has('salmon edamame', pid)) return true;
+  if (sid === 'jcurry' && has('salmon shrimp edamame tempeh', pid)) return true;
+  if (sid === 'chimichurri' && kind === 'burritos') return true;
+  // Sauces cooked their own way only fit dishes whose steps know how.
+  if (SAUCES[sid].pan && !has('bowl couscous quinoa pitas mash cutlets tacos lettucewraps', kind)) return true;
+  if (SAUCES[sid].later && !has('bowl couscous quinoa pitas mash cutlets tacos lettucewraps loadedsweet gnocchi pasta noodles ricenoodles udon eggnoodles', kind)) return true;
   if (sid === 'chimichurri' && !has('steak chickenthigh chickenbreast porkchop shrimp halloumi', pid)) return true;
   if (sid === 'buffalo' && has('salmon shrimp porkchop sausage smokedsausage', pid)) return true;
   if (pid === 'halloumi' && has('olivecaper piccata', sid)) return true;
@@ -484,11 +502,13 @@ function topClash(kind, pid, sid, t) {
   if (has('soup toastsoup noodlesoup', kind) && has('choppedsalad cucumber slaw pickledonion', t)) return true;
   if (has('toastsoup flatbread', kind) && t === 'crumbs') return true;
   if (t === 'peanuts' && SAUCES[sid].style === 'indian' && !has('coconut peanutcurry', sid)) return true;
-  if (t === 'lemonparsley' && has('lemongarlic piccata lemoncream parsleybutter creamyherb', sid)) return true;
+  if (t === 'lemonparsley' && has('lemongarlic piccata lemoncream parsleybutter creamyherb dijoncream garlicpaprika', sid)) return true;
+  if (has('fetaparsley olives', t) && sid === 'garlicpaprika') return true;
+  if (sid === 'jcurry' && t !== 'cucumber') return true;
   if (t === 'olives' && sid === 'olivecaper') return true;
   if (t === 'pickledonion' && sid === 'balsamic') return true;
   if (has('limecilantro basilime slaw', t) && has('limefish citrus', sid)) return true;
-  if (kind === 'katsu' && !has('sesame slaw cucumber', t)) return true;
+  if (kind === 'katsu' && !has('sesame cucumber', t)) return true;
   return t === 'fetaparsley' && pid === 'halloumi';
 }
 // Dry spice sauces over plain grain need something juicy or creamy on top.
@@ -502,12 +522,12 @@ export const SIGNATURES = (() => {
     if (!has(d.styles, s.style) || (d.sauces && !has(d.sauces, sid)) || !!s.curry !== (d.form === 'curry')) continue;
     for (const [pid, p] of Object.entries(PROTEINS)) {
       if (!has(p.styles, s.style) || has(d.not, pid) || (d.only && !has(d.only, pid)) || (d.form === 'tray' && !p.tray) || clash(kind, pid, sid)) continue;
-      const veg = Object.keys(VEG).filter(v => has(VEG[v].styles, s.style) && !has(d.noveg, v) && (d.form !== 'tray' || VEG[v].tray));
+      const veg = Object.keys(VEG).filter(v => (d.onlyveg ? has(d.onlyveg, v) : has(VEG[v].styles, s.style) && !has(d.noveg, v)) && (d.form !== 'tray' || VEG[v].tray));
       const tops = Object.keys(TOPS).filter(t => has(TOPS[t].styles, s.style) && !(TOPS[t].pan && !d.gear[0].includes('pan'))
         // A cold yogurt topping on a yogurt sauce, or cheese on a fish dish, adds nothing.
-        && !(s.uses.yogurt && TOPS[t].uses.yogurt) && !(s.uses.sourcream && TOPS[t].uses.sourcream) && !((pid === 'salmon' || pid === 'shrimp') && t === 'cheddar') && !(d.form === 'curry' && s.style === 'asian' && t === 'cucumber')
+        && !(s.uses.yogurt && TOPS[t].uses.yogurt) && !(s.uses.sourcream && TOPS[t].uses.sourcream) && !((pid === 'salmon' || pid === 'shrimp') && t === 'cheddar') && !(sid === 'redcurry' && t === 'cucumber')
         && !topClash(kind, pid, sid, t) && !(needsTop(kind, sid) && !has(JUICY, t)));
-      out.push({ kind, pid, sid, style: s.style, cuisine: s.cuisine, veg, tops, fancy: Math.max(d.fancy || 1, s.easy ? 1 : 2), mustTop: needsTop(kind, sid), make: (v1, v2, t) => ['x', kind, pid, v1, v2, sid, t].join('.') });
+      out.push({ kind, pid, sid, style: s.style, cuisine: d.cuisine || s.cuisine, veg, tops, fancy: Math.max(d.fancy || 1, s.easy ? 1 : 2), mustTop: needsTop(kind, sid), make: (v1, v2, t) => ['x', kind, pid, v1, v2, sid, t].join('.') });
     }
   }
   return out;

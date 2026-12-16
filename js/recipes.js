@@ -36,15 +36,15 @@ export const RECIPES = [
     ['Slice the apples and bananas.', 'Stir the cinnamon into the peanut butter and use it as a dip.']),
 
   // barely cooking
-  r('cowboysalad', 'Black bean, corn and avocado salad with chips', 'mexican', 'ld', 1, 12, '', 'blackbeans 2, corn 1.5, tomato 2, avocado 2, lime 2, cilantro 0.5, chips 8, salt 0.5',
+  r('cowboysalad', 'Black bean, corn and avocado salad with chips', 'mexican', 'l', 1, 12, '', 'blackbeans 2, corn 1.5, tomato 2, avocado 2, lime 2, cilantro 0.5, chips 8, salt 0.5',
     ['Leave the corn in a colander under cool running water until thawed. Microwave or boil it first if the bag says to cook before eating.', 'Drain and rinse the beans. Dice the tomatoes and avocados.', 'Toss everything with the lime juice, chopped cilantro and salt. Scoop it up with the chips.']),
-  r('whitebeansalad', 'Lemony white bean and cucumber salad', 'mediterranean', 'ld', 1, 12, '', 'whitebeans 3, cucumber 1, tomato 2, romaine 1, lemon 1, oil 4, italian 1, salt 1',
+  r('whitebeansalad', 'Lemony white bean and cucumber salad', 'mediterranean', 'l', 1, 12, '', 'whitebeans 3, cucumber 1, tomato 2, romaine 1, lemon 1, oil 4, italian 1, salt 1',
     ['Drain and rinse the beans. Chop the cucumber, tomatoes and romaine.', 'Stir the oil, lemon juice, Italian seasoning and salt together, then toss with everything else.']),
-  r('chickenwrap', 'Rotisserie chicken caesar style wraps', 'comfort', 'ld', 1, 10, '', 'rotisserie 3, romaine 1, tortilla 4, parmesan 0.5, mayo 4, mustard 1, lemon 1, salt 0.5, blackpepper 0.5',
+  r('chickenwrap', 'Rotisserie chicken caesar style wraps', 'comfort', 'l', 1, 10, '', 'rotisserie 3, romaine 1, tortilla 4, parmesan 0.5, mayo 4, mustard 1, lemon 1, salt 0.5, blackpepper 0.5',
     ['Stir the mayo, mustard, parmesan, juice of the lemon and a little salt and plenty of black pepper into a dressing.', 'Shred the chicken and chop the romaine. Toss both with the dressing.', 'Roll up in the tortillas.']),
-  r('tunamelt', 'Tuna melts', 'comfort', 'ld', 1, 12, 'stove pan|oven sheet|airfryer', 'tuna 3, mayo 4, mustard 1, bread 8, cheddar 1, greenonion 2, butter 2',
+  r('tunamelt', 'Tuna melts', 'comfort', 'l', 1, 12, 'stove pan|oven sheet|airfryer', 'tuna 3, mayo 4, mustard 1, bread 8, cheddar 1, greenonion 2, butter 2',
     ['Drain the tuna and mix with the mayo, mustard and sliced green onions.', 'Butter the outsides of the bread. Fill with tuna and cheddar.', 'Cook until golden with melted cheese: 3 minutes a side in a pan, or about 8 minutes in a 400F oven or 375F air fryer, flipping once.']),
-  r('hummusplate', 'Hummus pita plates with feta', 'mediterranean', 'ld', 1, 10, '', 'hummus 1.25, pita 4, cucumber 1, tomato 2, feta 0.5, chickpeas 1, lemon 1, oil 2, salt 0.5',
+  r('hummusplate', 'Hummus pita plates with feta', 'mediterranean', 'l', 1, 10, '', 'hummus 1.25, pita 4, cucumber 1, tomato 2, feta 0.5, chickpeas 1, lemon 1, oil 2, salt 0.5',
     ['Drain and rinse the chickpeas. Chop the cucumber and tomatoes.', 'Toss them together with the oil, juice of the lemon and salt.', 'Spread hummus on plates, spoon the salad over it, add feta, and scoop with the pita.']),
   r('beanburrito', 'Black bean and rice burritos', 'mexican', 'ld', 1, 15, 'microwave|stove pot', 'blackbeans 2, rice 1, salsa 1, cheddar 1, tortilla 4, cumin 1, salt 0.5',
     ['Cook the rice with twice as much water and the salt: covered and simmering on low for 15 minutes, or in a large covered bowl in the microwave for about 15 minutes. Rest 5 minutes.', 'Drain the beans and heat them with the cumin and half the salsa.', 'Fill the tortillas with rice, beans, cheddar and the rest of the salsa, and roll up.']),
@@ -66,7 +66,7 @@ export const RECIPES = [
     ['Scrub the potatoes and stab them all over with a fork. Microwave until soft, about 5 minutes for one and 12 for four, turning halfway.', 'Drain the beans and heat for 1 minute.', 'Split the potatoes and pile on salt, beans, cheddar, salsa, yogurt and sliced green onions.']),
   r('nachos', 'Black bean sheet pan nachos', 'mexican', 'd', 1, 15, 'oven sheet', 'chips 10, blackbeans 2, cheddar 2, corn 1, salsa 1, avocado 1, lime 1',
     ['Heat the oven to 400F. Spread the chips on a baking sheet.', 'Scatter over the drained beans, corn and cheddar. Bake until bubbling, about 8 minutes.', 'Top with salsa, diced avocado and a squeeze of lime.']),
-  r('peanutslaw', 'Crunchy peanut tofu slaw', 'asian', 'ld', 1, 15, '', 'tofu 14, cabbage 0.5, carrot 2, peanutbutter 5, soysauce 3, lime 2, honey 1, cilantro 0.5',
+  r('peanutslaw', 'Crunchy peanut tofu slaw', 'asian', 'l', 1, 15, '', 'tofu 14, cabbage 0.5, carrot 2, peanutbutter 5, soysauce 3, lime 2, honey 1, cilantro 0.5',
     ['Drain the tofu, pat it dry and cut into small cubes.', 'Whisk the peanut butter, soy sauce, honey and lime juice with a little warm water until it pours.', 'Finely slice the cabbage, grate the carrots, and toss everything with the dressing and chopped cilantro.']),
 
   // normal weeknight

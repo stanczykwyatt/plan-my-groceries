@@ -212,7 +212,7 @@ export function tasteFor(tastes = {}) {
   return r => (tastes[r.id] === 1 ? 3 : 0) + traits(r).reduce((s, t) => s + soft(sum[t] || 0) * 1.3, 0);
 }
 
-function scorer(pool, a, prefs, recent, rand, have, past = memory()) {
+function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = []) {
   // Flat arrays keep this quick: a full week tries tens of thousands of combinations.
   const ids = Object.keys(INGREDIENTS), at = new Map(ids.map((id, i) => [id, i]));
   const info = ids.map(id => {
@@ -243,7 +243,7 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory()) {
     if (a.budget && total > a.budget) s += strict ? 200 + (total - a.budget) * 25 : (total - a.budget) * 2.5;
     const seen = {}, mains = {}, kinds = {}, sauces = {};
     let dinners = 0, meatless = 0;
-    for (const r of chosen) {
+    chosen.forEach((r, at) => {
       seen[r.sign] = (seen[r.sign] || 0) + 1;
       const main = mainFor.get(r.id);
       kinds[r.kind] = (kinds[r.kind] || 0) + 1;
@@ -262,8 +262,10 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory()) {
       t += Math.min(3, past.sauces[r.sauce] || 0) * 3 + (past.pairs[r.kind + main] ? 3 : 0);
       // Someone who says they want to cook should get some real cooking.
       t += (a.fancy - r.fancy) * 1.5;
+      // Lunch is quick. Dinner is a proper cooked meal.
+      if (slots[at] === 'l') t += Math.max(0, busyMins(r) - 20) * 0.4;
       s += t * size;
-    }
+    });
     // Twice in a week is fine. A third time has to save real money.
     for (const id in seen) s += (seen[id] - 1) ** 2 * 14 * size + Math.max(0, seen[id] - 2) * 140;
     for (const m in mains) if (m !== 'none') s += Math.max(0, mains[m] - 2) ** 2 * 1.2 * size;
@@ -281,7 +283,7 @@ export const slotsFor = a => a.days.flatMap(date => ['b', 'l', 'd'].filter(m => 
 
 export function missingMeals(a) {
   const { classics, listed, signs } = fitting(a);
-  return a.meals.filter(m => !(m !== 'b' && signs.length) && ![...classics, ...listed].some(r => r.meals.includes(m)));
+  return a.meals.filter(m => !(m !== 'b' && signs.length) && ![...classics, ...listed].some(r => r.meals.includes(m) || (m === 'd' && r.meals.includes('l'))));
 }
 
 /** Recipes to choose from. When the memory leaves too little for a meal, the oldest rule gives way. */
@@ -299,7 +301,7 @@ export function makePlan(a, { prefs = {}, recent = [], history = [], seed = Date
   const past = memory(history, today || a.days[0]);
   const pool = poolFor(a, rand, past);
   const options = slots.map(s => choicesFor(s, pool, today, prefs.tastes));
-  const score = scorer(pool, a, prefs, recent, rand, have, past);
+  const score = scorer(pool, a, prefs, recent, rand, have, past, slots.map(x => x.meal));
   let best = null, bestScore = Infinity;
   const improve = (pick, strict) => {
     let now = score(pick, strict);
@@ -343,7 +345,8 @@ const signsOf = ids => new Set(ids.map(id => recipeById(id)?.sign));
 
 // Leave out disliked meals, and anything started the night before for today, unless nothing else fits.
 function choicesFor(slot, pool, today, tastes = {}) {
-  const right = pool.filter(r => r.meals.includes(slot.meal));
+  // With nothing to cook on, a lunch style meal still makes a dinner.
+  const fits = m => pool.filter(r => r.meals.includes(m)), right = fits(slot.meal).length || slot.meal !== 'd' ? fits(slot.meal) : fits('l');
   const ready = right.filter(r => !r.ahead || slot.date !== today);
   const disliked = signsOf(Object.keys(tastes).filter(id => tastes[id] === -1));
   const wanted = ready.filter(r => !disliked.has(r.sign));
@@ -389,7 +392,7 @@ const firstToSpoil = r => Math.min(...Object.keys(r.uses).map(id => INGREDIENTS[
 export function swapMeal(plan, index, a, { prefs = {}, skip = [], history = [], seed = 1, have = ownedItems(a), today = '' } = {}) {
   const rand = seeded(seed), base = plan.map(s => recipeById(s.recipe));
   const past = memory(history, today || plan[0].date), pool = poolFor(a, rand, past);
-  const score = scorer([...new Set([...pool, ...base])], a, prefs, [], rand, have, past);
+  const score = scorer([...new Set([...pool, ...base])], a, prefs, [], rand, have, past, plan.map(x => x.meal));
   let best = null, bestScore = Infinity;
   const refused = signsOf([plan[index].recipe, ...skip]), planned = signsOf(plan.map(s => s.recipe));
   const open = choicesFor(plan[index], pool, today, prefs.tastes).filter(r => !refused.has(r.sign));
