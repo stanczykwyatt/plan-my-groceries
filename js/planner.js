@@ -1,5 +1,6 @@
 import { INGREDIENTS, BASICS } from './ingredients.js';
 import { RECIPES } from './recipes.js';
+import { perServing, SHARE } from './nutrition.js';
 import { SIGNATURES, LISTED, generate, coreOf, dishOf, topUses, partners } from './generator.js';
 
 // How each store's overall price level compares with the national average. These are our own rough
@@ -212,7 +213,9 @@ export function tasteFor(tastes = {}) {
   return r => (tastes[r.id] === 1 ? 3 : 0) + traits(r).reduce((s, t) => s + soft(sum[t] || 0) * 1.3, 0);
 }
 
-function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = []) {
+function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = [], linked = []) {
+  const goals = { b: mealGoal(a, 'b'), l: mealGoal(a, 'l'), d: mealGoal(a, 'd') };
+  const feeds = new Set(linked.filter(i => i >= 0));
   // Flat arrays keep this quick: a full week tries tens of thousands of combinations.
   const ids = Object.keys(INGREDIENTS), at = new Map(ids.map((id, i) => [id, i]));
   const info = ids.map(id => {
@@ -244,6 +247,8 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = [])
     const seen = {}, mains = {}, kinds = {}, sauces = {};
     let dinners = 0, meatless = 0;
     chosen.forEach((r, at) => {
+      // A leftover lunch is the same food as last night: its cost counts, the rest already did.
+      if (linked[at] >= 0) return;
       seen[r.sign] = (seen[r.sign] || 0) + 1;
       const main = mainFor.get(r.id);
       kinds[r.kind] = (kinds[r.kind] || 0) + 1;
@@ -264,6 +269,8 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = [])
       t += (a.fancy - r.fancy) * 1.5;
       // Lunch is quick. Dinner is a proper cooked meal.
       if (slots[at] === 'l') t += Math.max(0, busyMins(r) - 20) * 0.4;
+      if (feeds.has(at) && !keepsWell(r)) t += 14;
+      t += goalMiss(r, goals[slots[at]]);
       s += t * size;
     });
     // Twice in a week is fine. A third time has to save real money.
@@ -279,7 +286,48 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = [])
 }
 
 /** Meals needed, in calendar order. */
-export const slotsFor = a => a.days.flatMap(date => ['b', 'l', 'd'].filter(m => a.meals.includes(m)).map(meal => ({ date, meal })));
+/**
+ * Meals needed, in calendar order. With leftovers on, a lunch the day after a planned dinner is that
+ * dinner, cooked in a bigger batch the night before. "mix" does that every other day.
+ */
+export function slotsFor(a) {
+  const out = a.days.flatMap(date => ['b', 'l', 'd'].filter(m => a.meals.includes(m)).map(meal => ({ date, meal })));
+  if (!a.meals.includes('l') || !a.meals.includes('d') || !['leftovers', 'mix'].includes(a.lunch)) return out;
+  let turn = 0;
+  out.forEach((x, i) => {
+    if (x.meal !== 'l') return;
+    const yesterday = out.findIndex(y => y.meal === 'd' && dayNumber(y.date) === dayNumber(x.date) - 1);
+    if (yesterday >= 0 && (a.lunch === 'leftovers' || turn++ % 2 === 0)) x.from = yesterday;
+  });
+  return out;
+}
+/** Point leftover lunches at whatever their dinner is now. */
+export const relink = slots => slots.map(x => x.from == null ? x : { ...x, recipe: slots[x.from].recipe, leftover: true });
+
+// Dishes that are just as good reheated the next day.
+const KEEPS = 'bowl noodles udon friedrice curry naancurry soup toastsoup pasta orzo tray mash eggnoodles stuffedpeppers couscous loadedsweet chili potato'.split(' ');
+export const keepsWell = r => KEEPS.includes(r.kind);
+
+/** Calories and protein a meal should aim at, per person, or null for no goal. */
+export function mealGoal(a, meal) {
+  const share = SHARE[meal];
+  if (a.goal === 'numbers' && a.kcal > 0) return { kcal: a.kcal * share, protein: (a.protein || 0) * share, near: 0.15 };
+  if (a.goal === 'protein') return { protein: { b: 25, l: 35, d: 40 }[meal] };
+  if (a.goal === 'lighter') return { most: { b: 400, l: 550, d: 600 }[meal] };
+  if (a.goal === 'fuller') return { least: { b: 450, l: 650, d: 800 }[meal] };
+  return null;
+}
+/** How far a recipe misses a goal, in rough "taste points". */
+export function goalMiss(r, goal) {
+  if (!goal) return 0;
+  const [kcal, protein] = perServing(r);
+  let miss = 0;
+  if (goal.kcal) miss += Math.max(0, Math.abs(kcal - goal.kcal) / goal.kcal - goal.near) * 25;
+  if (goal.protein) miss += Math.max(0, goal.protein - protein) / goal.protein * 30;
+  if (goal.most) miss += Math.max(0, kcal - goal.most) / goal.most * 25;
+  if (goal.least) miss += Math.max(0, goal.least - kcal) / goal.least * 25;
+  return miss;
+}
 
 export function missingMeals(a) {
   const { classics, listed, signs } = fitting(a);
@@ -300,14 +348,18 @@ export function makePlan(a, { prefs = {}, recent = [], history = [], seed = Date
   const rand = seeded(seed);
   const past = memory(history, today || a.days[0]);
   const pool = poolFor(a, rand, past);
-  const options = slots.map(s => choicesFor(s, pool, today, prefs.tastes));
-  const score = scorer(pool, a, prefs, recent, rand, have, past, slots.map(x => x.meal));
+  const linked = slots.map(x => x.from ?? -1);
+  const options = slots.map(s => choicesFor(s.from == null ? s : { ...s, meal: 'd' }, pool, today, prefs.tastes));
+  const raw = scorer(pool, a, prefs, recent, rand, have, past, slots.map(x => x.meal), linked);
+  // Leftover lunches always copy their dinner before a plan is scored.
+  const score = (pick, strict) => { linked.forEach((f, i) => { if (f >= 0) pick[i] = pick[f]; }); return raw(pick, strict); };
   let best = null, bestScore = Infinity;
   const improve = (pick, strict) => {
     let now = score(pick, strict);
     for (let improved = true; improved;) {
       improved = false;
       for (let i = 0; i < pick.length; i++) {
+        if (linked[i] >= 0) continue;
         for (const r of options[i]) {
           const old = pick[i];
           if (r === old) continue;
@@ -334,7 +386,8 @@ export function makePlan(a, { prefs = {}, recent = [], history = [], seed = Date
     for (let k = 0; k < 6; k++) tryFrom(cheap.map(o => o[Math.min(k, o.length - 1)]));
     for (let k = 0; k < 4; k++) tryFrom(cheap.map((o, i) => o[Math.min((i + k) % 3 + k, o.length - 1)]));
   }
-  return arrange(slots, best, today);
+  linked.forEach((f, i) => { if (f >= 0) best[i] = best[f]; });
+  return relink(arrange(slots, best, today));
 
   function alone(r, n) { return costOf(Array(n).fill(r), a, prefs, have); }
 }
@@ -357,7 +410,7 @@ function choicesFor(slot, pool, today, tastes = {}) {
 function arrange(slots, picks, today) {
   const out = slots.map(s => ({ ...s }));
   for (const meal of ['b', 'l', 'd']) {
-    const at = slots.map((s, i) => i).filter(i => slots[i].meal === meal);
+    const at = slots.map((s, i) => i).filter(i => slots[i].meal === meal && slots[i].from == null);
     const left = at.map(i => picks[i]).sort((x, y) => firstToSpoil(x) - firstToSpoil(y));
     let last = null;
     for (const i of at) {
@@ -376,9 +429,9 @@ function arrange(slots, picks, today) {
   const twice = (x, i) => out.some((o, k) => k !== i && o.date === x.date && o.recipe === x.recipe);
   const tooSoon = x => recipeById(x.recipe).ahead && x.date === today;
   for (let i = 0; i < out.length; i++) {
-    if (!twice(out[i], i)) continue;
+    if (out[i].from != null || !twice(out[i], i)) continue;
     for (let k = 0; k < out.length && twice(out[i], i); k++) {
-      if (out[k].meal !== out[i].meal || out[k].date === out[i].date) continue;
+      if (out[k].meal !== out[i].meal || out[k].date === out[i].date || out[k].from != null || out[i].from != null) continue;
       const flip = () => { [out[i].recipe, out[k].recipe] = [out[k].recipe, out[i].recipe]; };
       flip();
       if (twice(out[i], i) || twice(out[k], k) || tooSoon(out[i]) || tooSoon(out[k])) flip();
@@ -392,7 +445,9 @@ const firstToSpoil = r => Math.min(...Object.keys(r.uses).map(id => INGREDIENTS[
 export function swapMeal(plan, index, a, { prefs = {}, skip = [], history = [], seed = 1, have = ownedItems(a), today = '' } = {}) {
   const rand = seeded(seed), base = plan.map(s => recipeById(s.recipe));
   const past = memory(history, today || plan[0].date), pool = poolFor(a, rand, past);
-  const score = scorer([...new Set([...pool, ...base])], a, prefs, [], rand, have, past, plan.map(x => x.meal));
+  const linked = plan.map(x => x.from ?? -1);
+  const raw = scorer([...new Set([...pool, ...base])], a, prefs, [], rand, have, past, plan.map(x => x.meal), linked);
+  const score = trial => { linked.forEach((f, i) => { if (f >= 0) trial[i] = trial[f]; }); return raw(trial); };
   let best = null, bestScore = Infinity;
   const refused = signsOf([plan[index].recipe, ...skip]), planned = signsOf(plan.map(s => s.recipe));
   const open = choicesFor(plan[index], pool, today, prefs.tastes).filter(r => !refused.has(r.sign));
@@ -403,7 +458,7 @@ export function swapMeal(plan, index, a, { prefs = {}, skip = [], history = [], 
     const s = score(trial);
     if (s < bestScore) { bestScore = s; best = r; }
   }
-  return best && plan.map((s, i) => i === index ? { ...s, recipe: best.id } : s);
+  return best && relink(plan.map((s, i) => i === index ? { ...s, recipe: best.id } : s));
 }
 
 const dayNumber = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5;

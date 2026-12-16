@@ -288,3 +288,12 @@ mark { background: var(--btn2); color: #fff; font-size: 12px; font-weight: 600; 
   .actions, .tabs, .foot, .receipt, .small, details, .toast, .lines a { display: none !important; }
   .columns { display: grid; gap: 24px; } .show-meals .cart { display: block; } .lines li { min-height: 0; }
 }
+
+/* Goals */
+.goals { margin: -8px 0 22px; padding: 12px 14px; border: 1px solid var(--rule); background: #fafafa; }
+.pair { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.pair .own { margin: 8px 0 4px; font-weight: 600; font-size: 14px; }
+.pair input { display: block; width: 130px; min-height: 42px; margin-top: 4px; font-size: 16px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; }
+.goals details { margin: 12px 0 4px; }
+.goals fieldset { margin: 10px 0 6px; }
+.goals legend { margin: 8px 0 6px; }

@@ -8,7 +8,7 @@ const unpack = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g
 
 export function toLink(plan, base) {
   const a = plan.answers;
-  return `${base}#s=` + pack(JSON.stringify([1, a.store, a.people, a.basics, plan.have, plan.slots.map(s => [s.date, s.meal, s.recipe]), a.deals || {}]));
+  return `${base}#s=` + pack(JSON.stringify([1, a.store, a.people, a.basics, plan.have, plan.slots.map(s => [s.date, s.meal, s.recipe, s.from ?? -1]), a.deals || {}]));
 }
 
 /** A plan from a link's hash, or null if anything about it is off. */
@@ -20,9 +20,9 @@ export function fromHash(hash) {
     const shop = STORES.find(s => s.id === store);
     if (v !== 1 || !shop || !Number.isInteger(people) || people < 1 || people > 12) return null;
     if (!Array.isArray(meals) || !meals.length || meals.length > 21) return null;
-    const slots = meals.map(([date, meal, recipe]) => ({ date, meal, recipe }));
+    const slots = meals.map(([date, meal, recipe, from]) => Number.isInteger(from) && from >= 0 && from < meals.length && meals[from][1] === 'd' && meals[from][2] === recipe && meal === 'l' ? { date, meal, recipe, from, leftover: true } : { date, meal, recipe });
     const realDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d + 'T00:00Z').toISOString().startsWith(d);
-    if (!slots.every(s => realDate(s.date) && ['b', 'l', 'd'].includes(s.meal) && typeof s.recipe === 'string' && recipeById(s.recipe)?.meals.includes(s.meal))) return null;
+    if (!slots.every(s => realDate(s.date) && ['b', 'l', 'd'].includes(s.meal) && typeof s.recipe === 'string' && (recipeById(s.recipe)?.meals.includes(s.meal) || s.leftover))) return null;
     const days = [...new Set(slots.map(s => s.date))].sort();
     return {
       slots, checked: [],
@@ -30,7 +30,7 @@ export function fromHash(hash) {
       answers: {
         store, storeName: store === 'other' ? 'your store' : shop.name, people, days,
         weekdays: days.map(d => new Date(d + 'T00:00Z').getUTCDay()), meals: ['b', 'l', 'd'].filter(x => slots.some(s => s.meal === x)),
-        basics: BASICS.map(b => b.id).filter(id => basics.includes(id)), likes: [], avoid: [], fancy: 3, time: 0, zip: '', method: 'store', member: [],
+        basics: BASICS.map(b => b.id).filter(id => basics.includes(id)), likes: [], avoid: [], fancy: 3, time: 0, lunch: 'fresh', goal: 'none', zip: '', method: 'store', member: [],
         deals: Object.fromEntries(Object.entries(deals || {}).filter(([id, n]) => Object.hasOwn(INGREDIENTS, id) && typeof n === 'number' && n > 0 && n < 100)),
         gear: ['stove', 'oven', 'microwave', 'airfryer', 'slowcooker', 'pan', 'pot', 'sheet'], budget: null,
       },

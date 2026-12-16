@@ -259,3 +259,47 @@ test('every recipe has a cuisine, and most weeks lean American, European and Eas
   assert.ok(main / 168 > 0.65, JSON.stringify(count));
   for (const c of ['japanese', 'korean', 'chinese', 'european', 'american', 'italian']) assert.ok(count[c] >= 4, `${c}: ${JSON.stringify(count)}`);
 });
+
+test('every ingredient has nutrition, and every recipe lands in a sane range', async () => {
+  const { NUTRITION, perServing } = await import('../js/nutrition.js');
+  for (const id of Object.keys(INGREDIENTS)) assert.ok(NUTRITION[id]?.length === 4, id);
+  for (const r of EVERY) {
+    const [kcal, protein] = perServing(r);
+    assert.ok(kcal >= 120 && kcal <= 1300 && protein >= 0, `${r.id}: ${kcal} cal`);
+  }
+});
+
+test('leftover lunches copy last night, cost more food, and prefer dishes that keep', async () => {
+  const { keepsWell } = await import('../js/planner.js');
+  const a = { ...base, meals: ['l', 'd'], days: days.slice(0, 5), lunch: 'leftovers' };
+  let keeps = 0, feeding = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const plan = makePlan(a, { seed });
+    for (const s of plan.filter(x => x.leftover)) {
+      assert.equal(s.recipe, plan[s.from].recipe);
+      assert.equal(plan[s.from].meal, 'd');
+      feeding++; if (keepsWell(recipeById(s.recipe))) keeps++;
+    }
+    assert.ok(!plan[0].leftover, 'the first lunch has nothing to be left over from');
+    assert.ok(buildCart(ids(plan), a).total > buildCart(ids(plan.filter(x => !x.leftover)), a).total);
+  }
+  assert.ok(feeding >= 20 && keeps / feeding > 0.85, `${keeps} of ${feeding} keep well`);
+  const mixed = makePlan({ ...a, lunch: 'mix' }, { seed: 2 }).filter(x => x.meal === 'l');
+  assert.ok(mixed.some(x => x.leftover) && mixed.some(x => !x.leftover));
+  const before = makePlan(a, { seed: 3 }), dinner = before.findIndex(x => x.meal === 'd' && before.some(y => y.from === before.indexOf(x)));
+  const swapped = swapMeal(before, dinner, a), lunch = swapped.findIndex(x => x.from === dinner);
+  assert.notEqual(swapped[dinner].recipe, before[dinner].recipe);
+  assert.equal(swapped[lunch].recipe, swapped[dinner].recipe, 'changing a dinner changes its leftover lunch');
+});
+
+test('goals move the plan', async () => {
+  const { perServing, dailyTargets } = await import('../js/nutrition.js');
+  const avg = goal => { let k = 0, p = 0, n = 0; for (let seed = 1; seed <= 5; seed++) for (const s of makePlan({ ...base, goal, kcal: 2400, protein: 160 }, { seed })) { const v = perServing(recipeById(s.recipe)); k += v[0]; p += v[1]; n++; } return [k / n, p / n]; };
+  const plain = avg('none');
+  assert.ok(avg('protein')[1] > plain[1] + 5);
+  assert.ok(avg('fuller')[0] > plain[0] + 80);
+  assert.ok(avg('lighter')[0] < plain[0]);
+  assert.ok(avg('numbers')[1] > plain[1]);
+  assert.deepEqual(dailyTargets({ age: 30, sex: 'f', feet: 5, inches: 6, pounds: 140, activity: 'some', aim: 'keep' }), { kcal: 2050, protein: 75 });
+  assert.equal(dailyTargets({ age: 30, sex: 'f', feet: 5, inches: 6, pounds: 2, activity: 'some', aim: 'keep' }), null);
+});

@@ -1,10 +1,11 @@
 import { INGREDIENTS, BASICS, AISLES } from './ingredients.js';
-import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, ownedItems, inStock, leftovers, fitting, isClub, freezeFirst, learnLevel, believable, recipeById, recipeTags } from './planner.js';
+import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, relink, ownedItems, inStock, leftovers, fitting, isClub, freezeFirst, learnLevel, believable, recipeById, recipeTags } from './planner.js';
 import { quantity, fill, money, packLabel, nextDays, dayName, dayLabel, dateOf, duration } from './format.js';
 import { storesIn, deliveryFor, deliveryChoices, findLink, HOMES, MEMBERSHIPS } from './places.js';
 import { loadDeals, dealsNear, dealsEnd } from './deals.js';
 import { h, morph, countTo } from './dom.js';
 import { photosFor } from './photos.js';
+import { perServing, dailyTargets } from './nutrition.js';
 import { openRecipe } from './cook.js';
 import { toLink, fromHash } from './share.js';
 import { load, save, forget } from './store.js';
@@ -15,10 +16,12 @@ const FANCY = [['Keep it simple', 'One vegetable, everyday sauces and few ingred
 const TIMES = [10, 15, 20, 25, 30, 40, 50, 0];
 const GEAR = [['stove', 'Stove'], ['oven', 'Oven'], ['microwave', 'Microwave'], ['airfryer', 'Air fryer'], ['slowcooker', 'Slow cooker'], ['pan', 'Frying pan'], ['pot', 'Pot'], ['sheet', 'Baking sheet']];
 const MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner']];
+const LUNCHES = [['leftovers', "Last night's dinner", 'Reheat it the next day.'], ['mix', 'A mix', 'Leftovers some days, something quick on others.'], ['fresh', 'Something quick', 'Sandwiches, salads, bowls and wraps.']];
+const GOALS = [['none', 'No goal'], ['protein', 'More protein'], ['lighter', 'Lighter meals'], ['fuller', 'Keep me full'], ['numbers', 'My own numbers']];
 const DEFAULTS = {
   store: null, storeName: '', people: 2, weekdays: [], days: [], meals: ['d'], likes: [], avoid: [], fancy: 2, time: 40,
   gear: ['stove', 'oven', 'microwave', 'pan', 'pot', 'sheet'], basics: ['oil', 'salt'], budget: null,
-  zip: '', method: 'store', member: [], deals: {}, dealsEnd: '',
+  zip: '', method: 'store', member: [], deals: {}, dealsEnd: '', lunch: 'mix', goal: 'none', kcal: null, protein: null, body: {},
 };
 
 let state = load();
@@ -169,6 +172,8 @@ function whenStep() {
         h('input', { type: 'checkbox', checked: a.days.includes(d), 'data-k': 'day' + i, 'aria-label': dayLabel(d), onchange: () => pick(d) }),
         h('span', {}, h('small', {}, i === 0 ? 'Today' : dayName(d, 'short')), h('b', {}, String(dateOf(d).getDate())), h('i', { 'aria-hidden': 'true' }, a.days.includes(d) ? '○' : '—')))))),
     group('Which meals?', null, MEALS.map(([id, label]) => choice({ k: 'meal' + id, on: a.meals.includes(id), label, pick: () => set({ meals: MEALS.map(m => m[0]).filter(m => a.meals.includes(m) !== (m === id)) }) }))),
+    a.meals.includes('l') && a.meals.includes('d') && group('What about lunch?', 'Leftovers mean cooking a bigger dinner, so lunch can be soup, curry or meat with no extra work.',
+      LUNCHES.map(([id, label, note]) => choice({ k: 'lunch' + id, type: 'radio', name: 'lunch', on: a.lunch === id, label, note, pick: () => set({ lunch: id }) }))),
   ];
 }
 
@@ -186,7 +191,29 @@ function tasteStep() {
     group('More of this', 'Pick as many as you like. Skip it and we mix it up, mostly American, European and East Asian.', LIKES.map(([id, label, photo]) => choice({ k: 'like' + id, on: a.likes.includes(id), label, photo, pick: () => set({ likes: toggle(a.likes, id) }) }))),
     group('None of this', null, AVOIDS.filter(x => !covered.has(x.id)).map(x => choice({ k: 'no' + x.id, on: a.avoid.includes(x.id), label: x.label, pick: () => set({ avoid: toggle(a.avoid, x.id) }) }))),
     h('p', { class: 'hint' }, h('strong', {}, 'Allergies: '), 'we filter by typical ingredients, but brands differ. Always read the label.'),
+    group('Any eating goals?', 'Optional. Plans lean toward meals that fit. This stays on your device.', GOALS.map(([id, label]) => choice({ k: 'goal' + id, type: 'radio', name: 'goal', on: a.goal === id, label, pick: () => set({ goal: id }) }))),
+    a.goal === 'numbers' && goalNumbers(),
   ];
+}
+
+const ACTIVE = [['low', 'Mostly sitting'], ['some', 'Exercise a few times a week'], ['high', 'Very active']];
+const AIMS = [['lose', 'Lose weight'], ['keep', 'Stay the same'], ['gain', 'Build muscle']];
+function goalNumbers() {
+  const b = a.body || {}, num = (k, v) => { const n = parseFloat(v); return n > 0 ? n : null; };
+  const typed = k => e => keep({ [k]: num(k, e.target.value) });
+  const body = (k, v) => { const next = { ...a.body, [k]: v }, got = dailyTargets(next); set({ body: next, ...(got ? { kcal: got.kcal, protein: got.protein } : {}) }); };
+  const field = (k, label, max) => h('label', { class: 'own' }, label, h('input', { type: 'number', inputmode: 'numeric', min: 0, max, value: b[k], 'data-k': 'body' + k, oninput: e => body(k, parseFloat(e.target.value)) }));
+  return h('div', { class: 'goals' },
+    h('div', { class: 'pair' },
+      h('label', { class: 'own' }, 'Calories a day', h('input', { type: 'number', inputmode: 'numeric', min: 800, max: 6000, value: a.kcal, 'data-k': 'kcal', oninput: typed('kcal') })),
+      h('label', { class: 'own' }, 'Protein a day, grams', h('input', { type: 'number', inputmode: 'numeric', min: 0, max: 400, value: a.protein, 'data-k': 'protein', oninput: typed('protein') }))),
+    h('details', { open: !a.kcal || null }, h('summary', {}, "Don't know? Work it out for me"),
+      h('div', { class: 'pair' }, field('age', 'Age', 100), field('pounds', 'Weight, lb', 600), field('feet', 'Height, feet', 7), field('inches', 'and inches', 11)),
+      group('Sex', 'Used only for the calorie math.', [['f', 'Female'], ['m', 'Male']].map(([id, label]) => choice({ k: 'sex' + id, type: 'radio', name: 'sex', on: b.sex === id, label, pick: () => body('sex', id) }))),
+      group('How active?', null, ACTIVE.map(([id, label]) => choice({ k: 'act' + id, type: 'radio', name: 'act', on: b.activity === id, label, pick: () => body('activity', id) }))),
+      group('Your aim', null, AIMS.map(([id, label]) => choice({ k: 'aim' + id, type: 'radio', name: 'aim', on: b.aim === id, label, pick: () => body('aim', id) }))),
+      h('p', { class: 'hint', role: 'status' }, dailyTargets(b) ? `That works out to about ${a.kcal.toLocaleString('en-US')} calories and ${a.protein} g protein a day. Change the numbers above if you like.` : 'Fill these in and we will set the numbers above.')),
+    h('p', { class: 'hint' }, 'Goals are for one adult. Each person\'s portion aims at them, and snacks aren\'t counted. This is a rough guide, not medical or diet advice. Talk to a doctor or dietitian about your own needs.'));
 }
 
 function slider({ k, label, min, max, value, text, note, ends, pick }) {
@@ -309,6 +336,7 @@ function results() {
         h('h1', { tabindex: -1 }, `${p.slots.length} meal${p.slots.length === 1 ? '' : 's'} from ${pa.storeName}`),
         h('p', {}, `For ${pa.people} ${pa.people === 1 ? 'person' : 'people'}. ${buying} things to buy. Best if you shop ${p.slots[0].date === today() ? 'today' : dayName(p.slots[0].date)}. `,
           cart.freshUsed < 0.995 ? `These meals use about ${Math.round(cart.freshUsed * 100)}% of the fresh food you buy.` : 'These meals use up all the fresh food you buy.'),
+        eats(p),
         saved >= 1 && h('p', {}, h('strong', {}, `Planned around sales worth about ${money(saved)}. `), "Check your store's ad before you go."),
         over > 0 && h('p', { class: 'over' }, `This is ${money(over)} over your ${money(pa.budget)} budget, and the cheapest plan we found. Mark things you already have, or plan fewer days.`)),
       h('div', { class: 'tag' }, h('small', {}, 'About'), h('strong', {}, '$' + Math.round(cart.total + fee)), h('span', {}, fee ? `with ${money(fee)} delivery` : `${money(cart.total / servings)} a serving`))),
@@ -321,6 +349,16 @@ function results() {
     h('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, [['meals', 'Meals'], ['cart', `Cart (${buying})`]].map(([id, label]) =>
       h('button', { 'aria-pressed': String(tab === id), 'data-k': 'tab' + id, onclick: () => { tab = id; draw(); } }, label))),
     h('div', { class: 'columns show-' + tab }, mealList(), cartList(cart)));
+}
+
+// What one person eats from these meals on an average day, and how that compares with any goal.
+function eats(p) {
+  const days = new Set(p.slots.map(x => x.date)).size, sum = [0, 0];
+  for (const x of p.slots) { const [k, pr] = perServing(recipeById(x.recipe)); sum[0] += k; sum[1] += pr; }
+  const kcal = Math.round(sum[0] / days / 10) * 10, protein = Math.round(sum[1] / days);
+  const left = p.answers.kcal - kcal, gap = left > 150 ? ` That leaves about ${(Math.round(left / 50) * 50).toLocaleString('en-US')} calories${p.answers.protein > protein ? ` and ${p.answers.protein - protein} g protein` : ''} for ${p.answers.meals.includes('b') ? 'snacks' : 'breakfast and snacks'}.` : '';
+  const goal = p.answers.goal === 'numbers' && p.answers.kcal ? ` Your goal is ${p.answers.kcal.toLocaleString('en-US')}${p.answers.protein ? ` and ${p.answers.protein} g` : ''} a day.${gap}` : '';
+  return h('p', { class: 'hint' }, `Each person gets about ${kcal.toLocaleString('en-US')} calories and ${protein} g protein a day from these meals.${goal} `, h('a', { href: 'about.html#nutrition' }, 'Estimates'));
 }
 
 function remix() {
@@ -361,22 +399,27 @@ function mealList() {
   setTimeout(() => { flash = null; });
   const all = slots.map(x => recipeById(x.recipe));
   const photos = photosFor(all.map(r => ({ photo: r.photo, tags: recipeTags(r.id) })));
+  // Leftovers look like the dinner they came from.
+  slots.forEach((x, i) => { if (x.from != null) photos[i] = photos[x.from]; });
   return h('section', { class: 'meals', 'aria-label': 'Meals' }, slots.map((x, i) => {
-    const r = all[i], frozen = freezeFirst(slots, i), when = `${dayName(x.date, 'short')} ${MEALS.find(m => m[0] === x.meal)[1].toLowerCase()}`;
-    const about = duration(r.mins) + (r.mins > 120 ? ', mostly hands off' : '');
+    const r = all[i], frozen = x.leftover ? [] : freezeFirst(slots, i), when = `${dayName(x.date, 'short')} ${MEALS.find(m => m[0] === x.meal)[1].toLowerCase()}`;
+    // A dinner that also makes tomorrow's lunch is cooked for everyone, twice over.
+    const extra = slots.filter(y => y.from === i).length, batch = answers.people * (1 + extra);
+    const [kcal, protein] = perServing(r);
+    const about = x.leftover ? `Leftovers. ${kcal} cal, ${protein} g protein` : `${duration(r.mins)}${r.mins > 120 ? ', mostly hands off' : ''}. ${kcal} cal, ${protein} g protein${extra ? '. Makes tomorrow\'s lunch too' : ''}`;
     const note = [frozen.length && `Freeze the ${frozen.map(f => f.name.toLowerCase()).join(' and ')} when you get home. Move it to the fridge the day before.`, r.ahead].filter(Boolean).join(' ');
-    const items = Object.entries(r.uses).map(([id, n]) => [quantity(id, n * answers.people / 4), recipeName(id)]);
-    const steps = r.steps.map(t => fill(t, answers.people));
+    const items = x.leftover ? [] : Object.entries(r.uses).map(([id, n]) => [quantity(id, n * batch / 4), recipeName(id)]);
+    const steps = x.leftover ? ['Reheat until steaming hot all the way through, 165F, stirring halfway. In the microwave that is about 2 to 3 minutes a portion.', 'Leftovers keep 3 to 4 days in the fridge. If you made it more than 4 days ago, throw it out.'] : r.steps.map(t => fill(t, batch));
     const open = () => openRecipe({ ...r, steps, about, note, items, photo: photos[i] }, { liked: () => rating(r.id), rate: v => { if (rating(r.id) !== v) { setRating(r.id, v); draw(); toast(v === 1 ? "Nice. We'll pick more like it." : "Got it, we won't pick that again."); } } });
     return h('article', { class: 'meal' + (flash === i || flash === 'all' ? ' fresh' : ''), 'data-k': `meal${i}-${x.recipe}-${round}` },
       h('button', { class: 'card', 'data-k': 'open' + i, onclick: open },
         h('span', { class: 'shot' }, picture(photos[i]), h('span', { class: 'when' }, when)),
-        h('b', {}, r.name), r.side && h('span', {}, r.side), h('small', {}, about)),
+        h('b', {}, x.leftover ? `Leftover ${r.name.charAt(0).toLowerCase() + r.name.slice(1)}` : r.name), !x.leftover && r.side && h('span', {}, r.side), h('small', {}, about)),
       note && h('p', { class: 'note' }, note),
       h('div', { class: 'cardbar' },
-        h('button', { class: 'plain', 'data-k': 'like' + i, 'aria-pressed': String(rating(r.id) === 1), 'aria-label': `Like ${r.name}`, onclick: () => rate(i, 1) }, rating(r.id) === 1 ? 'Liked' : 'Like'),
-        h('button', { class: 'plain', 'data-k': 'not' + i, 'aria-label': `Never pick ${r.name}`, onclick: () => rate(i, -1) }, 'Not for us'),
-        h('button', { class: 'plain', 'data-k': 'swap' + i, 'aria-label': `Swap ${r.name}`, onclick: () => swap(i) }, 'Swap')),
+        !x.leftover && h('button', { class: 'plain', 'data-k': 'like' + i, 'aria-pressed': String(rating(r.id) === 1), 'aria-label': `Like ${r.name}`, onclick: () => rate(i, 1) }, rating(r.id) === 1 ? 'Liked' : 'Like'),
+        !x.leftover && h('button', { class: 'plain', 'data-k': 'not' + i, 'aria-label': `Never pick ${r.name}`, onclick: () => rate(i, -1) }, 'Not for us'),
+        h('button', { class: 'plain', 'data-k': 'swap' + i, 'aria-label': `Swap ${r.name}`, onclick: () => swap(i) }, x.leftover ? 'Make something else' : 'Swap')),
       h('div', { class: 'paper' }, h('ul', {}, items.map(([n, name]) => h('li', {}, `${n} ${name}`))), h('ol', {}, steps.map(t => h('li', {}, t)))));
   }));
 }
@@ -385,6 +428,7 @@ function mealList() {
 const recipeName = id => { const n = INGREDIENTS[id].name.toLowerCase(); return INGREDIENTS[id].unit === 'can' ? n.replace('canned ', '') : n; };
 
 function swap(i, lead = '') {
+  if (state.plan.slots[i].from != null) state.plan = { ...state.plan, slots: state.plan.slots.map((x, k) => k === i ? { date: x.date, meal: x.meal, recipe: x.recipe } : x) };
   const p = state.plan, old = p.slots[i].recipe, was = currentCart(), before = was.total;
   let skip = [...(skips[i] || []), old];
   let slots = swapMeal(p.slots, i, foodOnly(p.answers), { prefs: state.prefs, skip, history: state.history, seed: i + 1 + skip.length * 31, have: ownedNow(), today: today() });

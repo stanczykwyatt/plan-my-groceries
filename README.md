@@ -19,6 +19,8 @@ Answer five quick questions. Get a grocery list with estimated prices, and recip
 - Handles in store, pickup or same day delivery, with memberships like Walmart+, Target Circle 360 and Sam's Club Plus
 - Has a simplicity slider and a time slider that change the recipes themselves
 - Remembers the spices and sauces you have left
+- Turns dinner into the next day's lunch if you like, so lunch can be soup, curry or meat with no extra cooking
+- Sets optional daily goals, like more protein, lighter meals or exact numbers from a quick calculator, and shows calories and protein for every meal
 - Learns from the meals you like and the ones you don't
 - Walks you through cooking one step at a time, with timers
 - Shares a whole plan in a link, with no server involved
