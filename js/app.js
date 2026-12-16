@@ -1,28 +1,29 @@
 import { INGREDIENTS, BASICS, AISLES } from './ingredients.js';
-import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, relink, ownedItems, inStock, leftovers, fitting, isClub, freezeFirst, learnLevel, believable, recipeById, recipeTags } from './planner.js';
+import { STORES, AVOIDS, makePlan, buildCart, swapMeal, missingMeals, relink, ownedItems, cravingCount, craves, inStock, leftovers, fitting, isClub, freezeFirst, learnLevel, believable, recipeById, recipeTags } from './planner.js';
 import { quantity, fill, money, packLabel, nextDays, dayName, dayLabel, dateOf, duration } from './format.js';
 import { storesIn, deliveryFor, deliveryChoices, findLink, HOMES, MEMBERSHIPS } from './places.js';
 import { loadDeals, dealsNear, dealsEnd } from './deals.js';
 import { h, morph, countTo } from './dom.js';
-import { photosFor } from './photos.js';
+import { photoFor } from './photos.js';
 import { perServing, dailyTargets } from './nutrition.js';
 import { calendar, spreadsheet, healthLink, download } from './exports.js';
 import { openRecipe } from './cook.js';
 import { toLink, fromHash } from './share.js';
 import { load, save, forget } from './store.js';
 
-const LIKES = [['american', 'American', 'burger'], ['italian', 'Italian', 'pasta'], ['european', 'French, Spanish and Greek', 'tray2'], ['japanese', 'Japanese', 'bowl'],
-  ['korean', 'Korean', 'bowl2'], ['chinese', 'Chinese', 'friedrice2'], ['mexican', 'Mexican and Latin', 'tacos'], ['thai', 'Thai', 'noodles'], ['indian', 'Indian', 'curry'], ['middleeast', 'Middle Eastern', 'pita']];
+const LIKES = [['american', 'American', 'burger2'], ['italian', 'Italian', 'pasta4'], ['european', 'French, Spanish and Greek', 'paella'], ['japanese', 'Japanese', 'ramen'],
+  ['korean', 'Korean', 'bibimbap'], ['chinese', 'Chinese', 'dumplings'], ['mexican', 'Mexican and Latin', 'tacos'], ['thai', 'Thai', 'noodles'], ['indian', 'Indian', 'curry'], ['middleeast', 'Middle Eastern', 'hummus']];
 const FANCY = [['Keep it simple', 'One vegetable, everyday sauces and few ingredients.'], ['A little extra', 'Two vegetables, better sauces and something fresh on top.'], ['Go all out', 'Bigger flavors, more toppings and weekend style dishes.']];
 const TIMES = [10, 15, 20, 25, 30, 40, 50, 0];
 const GEAR = [['stove', 'Stove'], ['oven', 'Oven'], ['microwave', 'Microwave'], ['airfryer', 'Air fryer'], ['slowcooker', 'Slow cooker'], ['pan', 'Frying pan'], ['pot', 'Pot'], ['sheet', 'Baking sheet']];
 const MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner']];
 const LUNCHES = [['leftovers', "Last night's dinner", 'Reheat it the next day.'], ['mix', 'A mix', 'Leftovers some days, something quick on others.'], ['fresh', 'Something quick', 'Sandwiches, salads, bowls and wraps.']];
+const CUISINE_NAMES = { american: 'American', italian: 'Italian', european: 'European', japanese: 'Japanese', korean: 'Korean', chinese: 'Chinese', mexican: 'Mexican', thai: 'Thai', indian: 'Indian', middleeast: 'Middle Eastern' };
 const GOALS = [['none', 'No goal'], ['protein', 'More protein'], ['lighter', 'Lighter meals'], ['fuller', 'Keep me full'], ['numbers', 'My own numbers']];
 const DEFAULTS = {
   store: null, storeName: '', people: 2, weekdays: [], days: [], meals: ['d'], likes: [], avoid: [], fancy: 2, time: 40,
   gear: ['stove', 'oven', 'microwave', 'pan', 'pot', 'sheet'], basics: ['oil', 'salt'], budget: null,
-  zip: '', method: 'store', member: [], deals: {}, dealsEnd: '', lunch: 'mix', goal: 'none', kcal: null, protein: null, body: {},
+  zip: '', method: 'store', member: [], deals: {}, dealsEnd: '', crave: '', craveMine: true, lunch: 'mix', goal: 'none', kcal: null, protein: null, body: {},
 };
 
 let state = load();
@@ -189,12 +190,28 @@ function tasteStep() {
       deals.map(d => choice({ k: 'deal' + d.id, on: d.id in a.deals, label: INGREDIENTS[d.id].name, note: `${price(d)}. Usually about ${money(d.usual)}`, pick: () => pickDeals(deals.filter(x => (x.id in a.deals) !== (x.id === d.id))) })),
       h('button', { type: 'button', class: 'plain all', 'data-k': 'alldeals', onclick: () => pickDeals(deals.every(d => d.id in a.deals) ? [] : deals) }, deals.every(d => d.id in a.deals) ? 'Clear all' : 'Use them all')),
     !a.zip && h('p', { class: 'note' }, 'Want to plan around sales? Add your ZIP code in the first question.'),
+    craveBox(),
     group('More of this', 'Pick as many as you like. Skip it and we mix it up, mostly American, European and East Asian.', LIKES.map(([id, label, photo]) => choice({ k: 'like' + id, on: a.likes.includes(id), label, photo, pick: () => set({ likes: toggle(a.likes, id) }) }))),
     group('None of this', null, AVOIDS.filter(x => !covered.has(x.id)).map(x => choice({ k: 'no' + x.id, on: a.avoid.includes(x.id), label: x.label, pick: () => set({ avoid: toggle(a.avoid, x.id) }) }))),
     h('p', { class: 'hint' }, h('strong', {}, 'Allergies: '), 'we filter by typical ingredients, but brands differ. Always read the label.'),
     group('Any eating goals?', 'Optional. Plans lean toward meals that fit. This stays on your device.', GOALS.map(([id, label]) => choice({ k: 'goal' + id, type: 'radio', name: 'goal', on: a.goal === id, label, pick: () => set({ goal: id }) }))),
     a.goal === 'numbers' && goalNumbers(),
   ];
+}
+
+// Typing a craving waits a moment before counting, so every key press stays quick.
+let craveTimer = null;
+function craveBox() {
+  const mine = a.craveMine && a.likes.length > 0, n = a.crave.trim() ? cravingCount(a) : 0;
+  const picked = a.likes.map(id => LIKES.find(x => x[0] === id)[1]);
+  const typed = e => { keep({ crave: e.target.value.slice(0, 60) }); clearTimeout(craveTimer); craveTimer = setTimeout(draw, 350); };
+  return h('fieldset', {}, h('legend', {}, h('label', { for: 'crave' }, 'Craving anything?')),
+    h('input', { id: 'crave', class: 'crave', type: 'search', maxlength: 60, autocomplete: 'off', placeholder: 'Try soup, chicken soup, spicy noodles or something creamy', value: a.crave, 'data-k': 'crave', oninput: typed }),
+    a.likes.length > 0 && h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: a.craveMine, 'data-k': 'cravemine', onchange: () => set({ craveMine: !a.craveMine }) }),
+      ` Only from the cuisines I pick below (${picked.join(', ')})`),
+    h('p', { class: 'hint', role: 'status' }, !a.crave.trim() ? (a.likes.length ? 'Optional. We work it into about half your meals.' : 'Optional. Pick cuisines below to search only those.')
+      : n ? `${n >= 400 ? 'Hundreds of' : n} dishes match${mine ? ' in your cuisines' : ''}. We work them into about half your meals.`
+        : `Nothing matches "${a.crave.trim()}"${mine ? ' in your cuisines. Try unticking the box, or' : '. Try'} a simpler word like soup, chicken or noodles.`));
 }
 
 const ACTIVE = [['low', 'Mostly sitting'], ['some', 'Exercise a few times a week'], ['high', 'Very active']];
@@ -337,6 +354,7 @@ function results() {
         h('h1', { tabindex: -1 }, `${p.slots.length} meal${p.slots.length === 1 ? '' : 's'} from ${pa.storeName}`),
         h('p', {}, `For ${pa.people} ${pa.people === 1 ? 'person' : 'people'}. ${buying} things to buy. Best if you shop ${p.slots[0].date === today() ? 'today' : dayName(p.slots[0].date)}. `,
           cart.freshUsed < 0.995 ? `These meals use about ${Math.round(cart.freshUsed * 100)}% of the fresh food you buy.` : 'These meals use up all the fresh food you buy.'),
+        p.answers.crave?.trim() && craveLine(p),
         eats(p),
         saved >= 1 && h('p', {}, h('strong', {}, `Planned around sales worth about ${money(saved)}. `), "Check your store's ad before you go."),
         over > 0 && h('p', { class: 'over' }, `This is ${money(over)} over your ${money(pa.budget)} budget, and the cheapest plan we found. Mark things you already have, or plan fewer days.`)),
@@ -390,6 +408,11 @@ function toSheet() {
   toast('Nutrition sheet saved. Numbers are per person and are estimates.');
 }
 
+function craveLine(p) {
+  const n = p.slots.filter(x => craves(p.answers, recipeById(x.recipe))).length;
+  return h('p', {}, n ? `${n} meal${n === 1 ? '' : 's'} match your craving for ${p.answers.crave.trim()}.` : `Nothing in this plan matches ${p.answers.crave.trim()}. Try a simpler word, or untick "only from my cuisines".`);
+}
+
 function remix() {
   // An old plan gets moved to the coming week instead of being rebuilt for days that are gone.
   const old = state.plan.answers;
@@ -427,7 +450,7 @@ function mealList() {
   const { slots, answers } = state.plan;
   setTimeout(() => { flash = null; });
   const all = slots.map(x => recipeById(x.recipe));
-  const photos = photosFor(all.map(r => ({ photo: r.photo, tags: recipeTags(r.id) })));
+  const photos = all.map(photoFor);
   // Leftovers look like the dinner they came from.
   slots.forEach((x, i) => { if (x.from != null) photos[i] = photos[x.from]; });
   return h('section', { class: 'meals', 'aria-label': 'Meals' }, slots.map((x, i) => {
@@ -442,7 +465,8 @@ function mealList() {
     const open = () => openRecipe({ ...r, steps, about, note, items, photo: photos[i] }, { health: healthLink(r.name, perServing(r)), liked: () => rating(r.id), rate: v => { if (rating(r.id) !== v) { setRating(r.id, v); draw(); toast(v === 1 ? "Nice. We'll pick more like it." : "Got it, we won't pick that again."); } } });
     return h('article', { class: 'meal' + (flash === i || flash === 'all' ? ' fresh' : ''), 'data-k': `meal${i}-${x.recipe}-${round}` },
       h('button', { class: 'card', 'data-k': 'open' + i, onclick: open },
-        h('span', { class: 'shot' }, picture(photos[i]), h('span', { class: 'when' }, when)),
+        h('span', { class: 'shot' + (photos[i] ? '' : ' none') }, photos[i] ? picture(photos[i]) : h('span', { class: 'plate', 'aria-hidden': 'true' }, CUISINE_NAMES[r.cuisine] || 'Home cooking'), h('span', { class: 'when' }, when)),
+        craves(answers, r) && !x.leftover && h('mark', { class: 'craved' }, 'Craving'),
         h('b', {}, x.leftover ? `Leftover ${r.name.charAt(0).toLowerCase() + r.name.slice(1)}` : r.name), !x.leftover && r.side && h('span', {}, r.side), h('small', {}, about)),
       note && h('p', { class: 'note' }, note),
       h('div', { class: 'cardbar' },

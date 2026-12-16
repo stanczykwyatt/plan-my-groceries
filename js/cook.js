@@ -65,7 +65,7 @@ export function openRecipe(recipe, { liked, rate, health }) {
   function show(way = '') {
     const step = recipe.steps[at - 1];
     const body = at === 0 ? [
-      h('img', { class: 'cover', src: `photos/${recipe.photo}.jpg`, alt: '' }),
+      recipe.photo && h('img', { class: 'cover', src: `photos/${recipe.photo}.jpg`, alt: '' }),
       h('h2', { tabindex: -1 }, recipe.name), h('p', { class: 'hint' }, [recipe.side, recipe.about].filter(Boolean).join('. ')),
       recipe.note && h('p', { class: 'note' }, recipe.note),
       h('h3', {}, 'Get these out'),

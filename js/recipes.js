@@ -138,23 +138,23 @@ export const RECIPES = [
     ['Cook the bacon in a cold pan over medium heat until crisp. Set aside and leave a few spoonfuls of fat.', 'Cook the small diced potatoes in the fat, covered, for 10 minutes. Uncover, add the diced onion, paprika and salt, and brown for 10 more.', 'Make gaps, crack in the eggs, cover, and cook until whites and yolks are firm. Top with the cheddar, crumbled bacon and sliced green onions.']),
 ];
 
-// Which stock photo stands for each dish. They show the kind of food, not the exact recipe.
+// The photo for each written recipe. Only photos that really show that dish; none is better than wrong.
 const PHOTOS = {
-  oatmeal: 'oats appleoats', yogurt: 'overnight yogurtbowl', pancakes: 'pancakes', eggs: 'eggtoast potatohash shakshuka breakfastdinner',
-  wrap: 'mugeggs chickenwrap beanburrito lemonchicken slowchicken', tacos: 'tofuscramble bananaroll tacos fishtacos blackbeantacos',
-  basket: 'appleplate', salad: 'cowboysalad whitebeansalad hummusplate peanutslaw', sandwich: 'tunamelt meatballsub chickpeasalad hamsandwich',
-  pasta: 'pestopasta gnocchi spagmeat garlicspag shrimppasta mushroompasta lasagna parmchicken', noodles: 'ramen dumplingmeat',
-  quesadilla: 'quesadilla nachos enchiladas', potato: 'loadedpotato porkchops shepherd', friedrice: 'friedrice', bowl: 'chickenstir tofubowl bbqbowls',
-  curry: 'chickpeacurry chickencurry vegcurry', tray: 'sheetsausage sheetchicken', salmon: 'salmon', burger: 'burgers', chili: 'beanchili slowchili', soup: 'tuscanbeans lentilstew',
+  oatmeal: 'oats appleoats', parfait: 'overnight', yogurt: 'yogurtbowl', pancakes: 'pancakes', scrambled: 'eggtoast mugeggs',
+  wrap: 'chickenwrap beanburrito slowchicken', tacos: 'tofuscramble tacos fishtacos blackbeantacos', salad: 'cowboysalad whitebeansalad peanutslaw',
+  melt: 'tunamelt hamsandwich', sandwich: 'chickpeasalad', hummus: 'hummusplate', ramen: 'ramen', quesadilla: 'quesadilla', nachos: 'nachos',
+  enchiladas: 'enchiladas', pasta: 'pestopasta spagmeat garlicspag', pasta4: 'shrimppasta mushroompasta', gnocchi: 'gnocchi', padthai: 'dumplingmeat',
+  friedrice: 'friedrice', ricebowl: 'chickenstir tofubowl bbqbowls', curry: 'chickpeacurry chickencurry vegcurry', tray: 'sheetsausage', tray2: 'sheetchicken',
+  salmon: 'salmon', burger2: 'burgers', chili: 'beanchili slowchili', soup: 'tuscanbeans lentilstew', pitasandwich: 'lemonchicken', mash: 'porkchops', shakshuka: 'shakshuka',
 };
+const KINDS = { oats: 'oatmeal', overnight: 'yogurt', yogurtbowl: 'yogurt', eggtoast: 'eggs', mugeggs: 'eggs', potatohash: 'eggs', breakfastdinner: 'eggs', bananaroll: 'tacos', appleplate: 'fruit', meatballsub: 'sandwich', loadedpotato: 'potato', lasagna: 'pasta', parmchicken: 'pasta', shepherd: 'potato' };
 // Which cuisine each written recipe belongs to, for the "more of this" choices.
 const CUISINES = { comfort: 'american', italian: 'italian', mexican: 'mexican', asian: 'chinese', mediterranean: 'european', indian: 'indian', any: 'american' };
 const OWN = { ramen: 'japanese', tofubowl: 'korean', peanutslaw: 'thai', hummusplate: 'middleeast', shakshuka: 'middleeast', lentilstew: 'middleeast' };
 for (const recipe of RECIPES) recipe.cuisine = OWN[recipe.id] || CUISINES[recipe.style];
+for (const recipe of RECIPES) { recipe.photo = null; recipe.sign = recipe.id; recipe.fancy = recipe.effort; recipe.kind = KINDS[recipe.id] || recipe.id; }
 for (const [photo, ids] of Object.entries(PHOTOS)) for (const id of ids.split(' ')) {
   const recipe = RECIPES.find(x => x.id === id);
-  recipe.photo = photo; recipe.kind = photo; recipe.sign = id;
-  // Old effort levels line up with the simplicity slider.
-  recipe.fancy = recipe.effort;
+  recipe.photo = photo; recipe.kind = KINDS[id] || photo;
 }
 RECIPES.find(x => x.id === 'overnight').ahead = 'Make this the night before.';

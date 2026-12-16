@@ -6,7 +6,8 @@ import { dealsNear, useSheet } from '../js/deals.js';
 import { existsSync } from 'node:fs';
 import { timesIn, clock } from '../js/cook.js';
 import { toLink, fromHash } from '../js/share.js';
-import { photosFor, PHOTO_FILES } from '../js/photos.js';
+import { RECIPES } from '../js/recipes.js';
+import { SIGNATURES, generate } from '../js/generator.js';
 
 test('amounts read like a recipe', () => {
   assert.deepEqual([0.5, 1.25, 2, 0.98, 12.4, 0.12, 0.05].map(amount), ['½', '1 ¼', '2', '1', '12', '⅛', 'a little']);
@@ -52,11 +53,12 @@ test('a shared plan survives the trip, and bad links are refused', () => {
   assert.equal(bad({ slots: [{ date: '2026-12-31', meal: 'd', recipe: '<img>' }] }), null);
   assert.equal(fromHash('#s=notarealplanatall'), null);
 });
-test('photos rotate, exist, and never show egg or meat on a dish without it', () => {
-  for (const f of PHOTO_FILES) assert.ok(existsSync(new URL(`../photos/${f}.jpg`, import.meta.url)), f);
-  const none = new Set(), three = k => photosFor([1, 2, 3].map(() => ({ photo: k, tags: none })));
-  assert.equal(new Set(three('pasta')).size, 3);
-  assert.deepEqual(three('noodles'), ['noodles', 'noodles', 'noodles']);
+test('photos exist, and dishes without a true match get none', () => {
+  const used = new Set([...RECIPES.map(r => r.photo), ...SIGNATURES.map(x => generate(x.make(x.veg[0], '-', '-')).photo)].filter(Boolean));
+  for (const f of used) assert.ok(existsSync(new URL(`../photos/${f}.jpg`, import.meta.url)), f);
+  assert.equal(RECIPES.find(r => r.id === 'meatballsub').photo, null);
+  const kind = k => generate(SIGNATURES.find(x => x.kind === k).make(SIGNATURES.find(x => x.kind === k).veg[0], '-', '-')).photo;
+  assert.equal(kind('lettucewraps'), 'lettucewraps'); assert.equal(kind('katsu'), null); assert.equal(kind('bibimbap'), 'bibimbap');
 });
 
 test('calendar, spreadsheet and Health link come out well formed', async () => {

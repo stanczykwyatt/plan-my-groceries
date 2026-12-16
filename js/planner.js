@@ -1,6 +1,7 @@
 import { INGREDIENTS, BASICS } from './ingredients.js';
 import { RECIPES } from './recipes.js';
 import { perServing, SHARE } from './nutrition.js';
+import { craving, vocabulary, matches } from './crave.js';
 import { SIGNATURES, LISTED, generate, coreOf, dishOf, topUses, partners } from './generator.js';
 
 // How each store's overall price level compares with the national average. These are our own rough
@@ -215,6 +216,9 @@ export function tasteFor(tastes = {}) {
 
 function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = [], linked = []) {
   const goals = { b: mealGoal(a, 'b'), l: mealGoal(a, 'l'), d: mealGoal(a, 'd') };
+  const wanted = new Map(pool.map(r => [r.id, craves(a, r)]));
+  // A craving gets about half the cooked meals, so a week of soup still has other things in it.
+  const enough = Math.max(2, Math.ceil(slots.filter((m, i) => m !== 'b' && !(linked[i] >= 0)).length / 2));
   const feeds = new Set(linked.filter(i => i >= 0));
   // Flat arrays keep this quick: a full week tries tens of thousands of combinations.
   const ids = Object.keys(INGREDIENTS), at = new Map(ids.map((id, i) => [id, i]));
@@ -245,6 +249,7 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = [],
     let s = total * (a.budget ? 0.12 : 0.3) + waste * 0.8;
     if (a.budget && total > a.budget) s += strict ? 200 + (total - a.budget) * 25 : (total - a.budget) * 2.5;
     const seen = {}, mains = {}, kinds = {}, sauces = {};
+    let craved = 0;
     let dinners = 0, meatless = 0;
     chosen.forEach((r, at) => {
       // A leftover lunch is the same food as last night: its cost counts, the rest already did.
@@ -271,6 +276,8 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory(), slots = [],
       if (slots[at] === 'l') t += Math.max(0, busyMins(r) - 20) * 0.4;
       if (feeds.has(at) && !keepsWell(r)) t += 14;
       t += goalMiss(r, goals[slots[at]]);
+      // What they said they're craving comes first. Variety rules still stop it taking over the week.
+      if ((wanted.get(r.id) ?? craves(a, r)) && craved++ < enough) t -= 12;
       s += t * size;
     });
     // Twice in a week is fine. A third time has to save real money.
@@ -305,7 +312,7 @@ export function slotsFor(a) {
 export const relink = slots => slots.map(x => x.from == null ? x : { ...x, recipe: slots[x.from].recipe, leftover: true });
 
 // Dishes that are just as good reheated the next day.
-const KEEPS = 'bowl noodles udon friedrice curry naancurry soup toastsoup pasta orzo tray mash eggnoodles stuffedpeppers couscous loadedsweet chili potato'.split(' ');
+const KEEPS = 'bowl ricebowl noodles padthai udon friedrice curry naancurry soup toastsoup pasta pasta4 orzo tray tray2 mash eggnoodles stuffedpeppers couscous loadedsweet chili potato enchiladas'.split(' ');
 export const keepsWell = r => KEEPS.includes(r.kind);
 
 /** Calories and protein a meal should aim at, per person, or null for no goal. */
@@ -335,8 +342,43 @@ export function missingMeals(a) {
 }
 
 /** Recipes to choose from. When the memory leaves too little for a meal, the oldest rule gives way. */
+/** Does this recipe fit what was typed into the craving box, and the "only my cuisines" choice? */
+export function craves(a, r) {
+  const want = craving(a.crave);
+  if (!want) return false;
+  if (a.craveMine && a.likes.length && !a.likes.includes(r.cuisine)) return false;
+  return matches(want, vocabulary(r, recipeTags(r.id)));
+}
+
+/**
+ * Recipes that answer a craving. For generated dinners the vegetables and topping are chosen to fit
+ * too, so "mushroom pasta" finds a pasta and gives it mushrooms.
+ */
+export function cravedRecipes(a, rand = Math.random, limit = 80) {
+  const want = craving(a.crave);
+  if (!want) return [];
+  const { classics, listed, signs } = fitting(a), out = [...classics, ...listed].filter(r => craves(a, r));
+  const shuffled = signs.map(x => [rand(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  for (const x of shuffled) {
+    if (out.length >= limit) break;
+    if (a.craveMine && a.likes.length && !a.likes.includes(x.cuisine)) continue;
+    // Try the plainest version first, then each vegetable and topping, and keep the first that fits.
+    const tries = [[x.veg[0], '-', '-'], ...x.veg.map(v => [v, '-', '-']), ...x.tops.map(t => [x.veg[0], '-', t]), ...x.veg.flatMap(v => x.tops.map(t => [v, '-', t]))];
+    for (const [v, w, t] of tries) {
+      if (t !== '-' && a.fancy < 2) continue;
+      const made = generate(x.make(v, w, t));
+      if (made && (!a.time || busyMins(made) <= a.time) && craves(a, made)) { out.push(made); break; }
+    }
+  }
+  return out;
+}
+
+/** About how many dishes fit a craving, for the live count under the box. */
+export const cravingCount = a => craving(a.crave) ? cravedRecipes(a, () => 0.5, 400).length : 0;
+
 function poolFor(a, rand, past) {
   const pool = sample(a, rand, past.used);
+  for (const r of cravedRecipes(a, rand)) if (!past.used.has(r.sign) && !pool.includes(r)) pool.push(r);
   const short = a.meals.filter(m => pool.filter(r => r.meals.includes(m)).length < 12);
   if (short.length) for (const r of sample(a, rand, new Set())) if (r.meals.some(m => short.includes(m)) && !pool.includes(r)) pool.push(r);
   return pool;

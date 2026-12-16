@@ -23,6 +23,7 @@ Answer five quick questions. Get a grocery list with estimated prices, and recip
 - Sets optional daily goals, like more protein, lighter meals or exact numbers from a quick calculator, and shows calories and protein for every meal
 - Logs a meal to Apple Health through a short Shortcut you set up once, and from there to apps like MyFitnessPal or Cronometer
 - Saves the week to any calendar, with cooking times, steps and a grocery run, or to a nutrition spreadsheet
+- Has a craving box: type soup, chicken soup or something creamy, from your picked cuisines or all of them
 - Learns from the meals you like and the ones you don't
 - Walks you through cooking one step at a time, with timers
 - Shares a whole plan in a link, with no server involved

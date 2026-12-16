@@ -145,7 +145,7 @@ test('generated recipes are complete, and made up ids are refused', () => {
   for (const bad of ['x.bowl.salmon.corn.peas.bbq.-', 'x.tacos.tofu.corn.corn.salsa.-', 'x.bowl.tofu', '', '<img>', 'tacos.']) assert.equal(generate(bad), undefined, bad);
   for (const r of EVERY) {
     for (const people of [1, 4]) assert.doesNotMatch(r.steps.map(t => fill(t, people)).join(' ') + r.name + (r.side || ''), /undefined|NaN|\b1 minutes|  |\.\.| and and /, r.id);
-    assert.ok(existsSync(new URL(`../photos/${r.photo}.jpg`, import.meta.url)), r.photo);
+    assert.ok(r.photo === null || existsSync(new URL(`../photos/${r.photo}.jpg`, import.meta.url)), `${r.id}: ${r.photo}`);
     assert.ok(r.sign && r.fancy >= 1 && r.fancy <= 3, r.id);
   }
 });
@@ -302,4 +302,19 @@ test('goals move the plan', async () => {
   assert.ok(avg('numbers')[1] > plain[1]);
   assert.deepEqual(dailyTargets({ age: 30, sex: 'f', feet: 5, inches: 6, pounds: 140, activity: 'some', aim: 'keep' }), { kcal: 2050, protein: 75 });
   assert.equal(dailyTargets({ age: 30, sex: 'f', feet: 5, inches: 6, pounds: 2, activity: 'some', aim: 'keep' }), null);
+});
+
+test('cravings find the right dishes and take about half the week', async () => {
+  const { craves, cravingCount } = await import('../js/planner.js');
+  const plan = a => makePlan(a, { seed: 3 }), hits = (a, p) => p.filter(s => craves(a, recipeById(s.recipe)));
+  const soup = { ...base, crave: 'chicken soup', fancy: 3, time: 0 };
+  const got = hits(soup, plan(soup));
+  assert.ok(got.length >= 3 && got.length <= 5, `${got.length} chicken soups`);
+  for (const s of got) { const r = recipeById(s.recipe); assert.ok(/soup|stew|chili/i.test(r.name) && recipeTags(r.id).has('chicken'), r.name); }
+  const mine = { ...base, crave: 'soup', fancy: 3, time: 0, likes: ['korean', 'chinese'], craveMine: true };
+  for (const s of hits(mine, plan(mine))) assert.ok(['korean', 'chinese'].includes(recipeById(s.recipe).cuisine));
+  assert.ok(cravingCount({ ...mine, craveMine: false }) > cravingCount(mine));
+  assert.equal(cravingCount({ ...base, crave: 'xyzzy' }), 0);
+  const tacos = { ...base, crave: 'tacos', fancy: 3, time: 0 };
+  for (const s of hits(tacos, plan(tacos))) assert.match(recipeById(s.recipe).name, /taco/i);
 });

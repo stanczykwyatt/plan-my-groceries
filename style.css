@@ -301,3 +301,13 @@ mark { background: var(--btn2); color: #fff; font-size: 12px; font-weight: 600; 
 .health { display: inline-flex; align-items: center; text-decoration: none; margin: 14px 8px 4px 0; }
 .page ol li { margin-bottom: 8px; }
 .page code { background: var(--cell); padding: 1px 5px; border-radius: 3px; }
+
+/* A dish without a matching photo gets a quiet card instead of the wrong food. */
+.shot.none { display: grid; place-items: center; background: repeating-linear-gradient(135deg, #fdf1f3 0 12px, #fbe7eb 12px 24px); }
+.plate { font-size: 15px; color: var(--soft); letter-spacing: .08em; padding: 6px 14px; border: 1px solid #f0c9d1; background: rgb(255 255 255 / .8); border-radius: 20px; }
+
+/* Craving box */
+.crave { width: 100%; max-width: 520px; min-height: 46px; font-size: 16px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 3px; box-shadow: inset 0 1px 2px rgb(0 0 0 / .08); }
+.tick { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; min-height: 40px; cursor: pointer; }
+.tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--red); }
+.card .craved { display: inline-block; margin: 8px 10px 0; }
