@@ -21,6 +21,8 @@ Answer five quick questions. Get a grocery list with estimated prices, and recip
 - Remembers the spices and sauces you have left
 - Turns dinner into the next day's lunch if you like, so lunch can be soup, curry or meat with no extra cooking
 - Sets optional daily goals, like more protein, lighter meals or exact numbers from a quick calculator, and shows calories and protein for every meal
+- Logs a meal to Apple Health through a short Shortcut you set up once, and from there to apps like MyFitnessPal or Cronometer
+- Saves the week to any calendar, with cooking times, steps and a grocery run, or to a nutrition spreadsheet
 - Learns from the meals you like and the ones you don't
 - Walks you through cooking one step at a time, with timers
 - Shares a whole plan in a link, with no server involved

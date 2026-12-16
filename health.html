@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Log meals to Apple Health</title>
+<meta name="description" content="Set up a two minute Shortcut so Plan My Groceries can log meals to Apple Health, and from there to apps like MyFitnessPal or Cronometer.">
+<link rel="canonical" href="https://stanczykwyatt.github.io/plan-my-groceries/health.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><p class="kicker">Free meal planner and grocery list on a budget</p><a href="./">Plan My Groceries</a></div></header>
+<main id="app" class="wrap"><div class="page">
+<h1>Log meals to Apple Health</h1>
+<p>Websites can't write to Apple Health, but your iPhone's Shortcuts app can. Make this Shortcut once, and the "Log my portion to Apple Health" button at the end of every recipe will add that meal's calories, protein, carbs and fat to Health. Apps that read food from Health, like MyFitnessPal, Cronometer, Lose It and MacroFactor, can then pick them up if you allow it in their settings.</p>
+<h2>Make the Shortcut, about two minutes</h2>
+<ol>
+<li>Open the <b>Shortcuts</b> app and tap <b>+</b> to start a new shortcut.</li>
+<li>Name it exactly <code>Log Meal to Health</code>. The name has to match.</li>
+<li>Tap the <b>i</b> (details) button, turn on <b>Show in Share Sheet</b>, and set it to receive <b>Text</b>. Close details.</li>
+<li>Add the action <b>Split Text</b>. Set it to split <b>Shortcut Input</b> by <b>Custom</b>, and type a single <code>|</code> as the separator.</li>
+<li>Add <b>Get Item from List</b>, set to <b>Item at Index</b> <code>1</code> of <b>Split Text</b>. Then add <b>Log Health Sample</b>, choose <b>Dietary Energy</b>, and set the value to the item you just got.</li>
+<li>Do the same three more times, with index <code>2</code> and <b>Protein</b>, index <code>3</code> and <b>Carbohydrates</b>, and index <code>4</code> and <b>Total Fat</b>.</li>
+<li>Tap <b>Done</b>. The first time it runs, iPhone asks permission to write to Health. Allow it.</li>
+</ol>
+<p>The button sends text like <code>520|38|60|18|Teriyaki chicken rice bowls</code>: calories, protein, carbs, fat, then the meal's name, which the Shortcut doesn't need. Nothing passes through a server. It goes from this page straight to the Shortcuts app on your device.</p>
+<h2>Other ways to use your plan</h2>
+<p><b>Add to calendar</b> saves a calendar file with every meal, when to start cooking, the steps, freezing reminders and a grocery run with your list. It works with Apple, Google and Outlook calendars. On a computer, import it in your calendar's settings.</p>
+<p><b>Nutrition sheet</b> saves a spreadsheet of each meal's calories, protein, carbs and fat, per person, to open in Excel, Numbers or Google Sheets, or share with a coach.</p>
+<h2>Good to know</h2>
+<p>The numbers are estimates from typical ingredient values, for one person's portion. They are not medical or diet advice. If you eat more or less than a portion, adjust in Health. Plan My Groceries is not made by or affiliated with Apple, MyFitnessPal, Cronometer or any other app named here.</p>
+<p><a href="./">Back to your plan</a></p>
+</div></main>
+</body>
+</html>

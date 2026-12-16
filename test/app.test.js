@@ -58,3 +58,27 @@ test('photos rotate, exist, and never show egg or meat on a dish without it', ()
   assert.equal(new Set(three('pasta')).size, 3);
   assert.deepEqual(three('noodles'), ['noodles', 'noodles', 'noodles']);
 });
+
+test('calendar, spreadsheet and Health link come out well formed', async () => {
+  const { calendar, spreadsheet, healthLink } = await import('../js/exports.js');
+  const meals = [
+    { date: '2026-12-31', meal: 'd', name: 'Teriyaki chicken, with rice; extra', mins: 30, leftover: false, note: 'Freeze it.', items: ['1 lb chicken'], steps: ['Cook it, then rest.'], nutrition: [520, 38, 60, 18] },
+    { date: '2027-01-01', meal: 'l', name: 'Leftover teriyaki chicken', mins: 30, leftover: true, note: '', items: [], steps: ['Reheat.'], nutrition: [520, 38, 60, 18] },
+    { date: '2027-01-01', meal: 'b', name: 'Oatmeal "deluxe"', mins: 8, leftover: false, note: '', items: [], steps: ['Stir.'], nutrition: [300, 10, 54, 5] },
+  ];
+  const ics = calendar({ meals, shop: { date: '2026-12-31', store: 'Cub', list: 'Chicken, 1 lb\nRice' } }, new Date('2026-12-30T12:00:00Z'));
+  const lines = ics.split('\r\n');
+  assert.equal(lines[0], 'BEGIN:VCALENDAR'); assert.equal(lines.at(-2), 'END:VCALENDAR');
+  assert.equal(lines.filter(l => l === 'BEGIN:VEVENT').length, 4);
+  for (const l of lines) assert.ok(new TextEncoder().encode(l).length <= 75, l);
+  assert.ok(ics.includes('DTSTART:20261231T183000') && ics.includes('DTEND:20261231T190000'), 'dinner starts cooking 30 minutes before 7');
+  assert.ok(ics.includes('DTSTART:20270101T115000'), 'leftovers take 10 minutes');
+  assert.ok(ics.replace(/\r\n /g, '').includes(String.raw`Teriyaki chicken\, with rice\; extra`));
+  const csv = spreadsheet(meals).split('\r\n');
+  assert.equal(csv[0], 'Date,Meal,Food,Calories,Protein (g),Carbs (g),Fat (g)');
+  assert.equal(csv[1], '2026-12-31,Dinner,"Teriyaki chicken, with rice; extra",520,38,60,18');
+  assert.equal(csv[3], '2027-01-01,Breakfast,"Oatmeal ""deluxe""",300,10,54,5');
+  const link = healthLink('A | B', [520, 38, 60, 18]);
+  assert.ok(link.startsWith('shortcuts://run-shortcut?name=Log%20Meal%20to%20Health&input=text&text='));
+  assert.equal(decodeURIComponent(link.split('text=')[1]), '520|38|60|18|A   B');
+});

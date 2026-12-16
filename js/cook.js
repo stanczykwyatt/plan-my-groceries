@@ -54,7 +54,7 @@ async function stayAwake() { try { lock = await navigator.wakeLock?.request('scr
 globalThis.document?.addEventListener('visibilitychange', () => { if (sheet && !document.hidden) stayAwake(); });
 
 /** recipe: { name, side, about, photo, note, items: [[amount, name]], steps }. liked and rate handle the two buttons. */
-export function openRecipe(recipe, { liked, rate }) {
+export function openRecipe(recipe, { liked, rate, health }) {
   const back = document.activeElement, key = back?.dataset?.k;
   let at = 0;
   const gathered = new Set();
@@ -76,6 +76,7 @@ export function openRecipe(recipe, { liked, rate }) {
       h('p', { class: 'hint' }, 'Your answer changes what we pick next time.'),
       h('div', { class: 'rate' }, [[1, 'Make more like this'], [-1, "Don't pick this again"]].map(([v, text]) =>
         h('button', { class: 'second', 'aria-pressed': String(liked() === v), onclick: () => { rate(v); box.close(); } }, text))),
+      health && h('p', { class: 'hint' }, h('a', { href: health, class: 'second health' }, 'Log my portion to Apple Health'), ' ', h('a', { href: 'health.html' }, 'Set this up')),
     ] : [
       h('p', { class: 'count' }, `Step ${at} of ${recipe.steps.length}`),
       h('p', { class: 'big', tabindex: -1 }, step),

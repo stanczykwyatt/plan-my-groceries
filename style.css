@@ -297,3 +297,7 @@ mark { background: var(--btn2); color: #fff; font-size: 12px; font-weight: 600; 
 .goals details { margin: 12px 0 4px; }
 .goals fieldset { margin: 10px 0 6px; }
 .goals legend { margin: 8px 0 6px; }
+
+.health { display: inline-flex; align-items: center; text-decoration: none; margin: 14px 8px 4px 0; }
+.page ol li { margin-bottom: 8px; }
+.page code { background: var(--cell); padding: 1px 5px; border-radius: 3px; }

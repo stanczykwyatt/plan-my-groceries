@@ -6,6 +6,7 @@ import { loadDeals, dealsNear, dealsEnd } from './deals.js';
 import { h, morph, countTo } from './dom.js';
 import { photosFor } from './photos.js';
 import { perServing, dailyTargets } from './nutrition.js';
+import { calendar, spreadsheet, healthLink, download } from './exports.js';
 import { openRecipe } from './cook.js';
 import { toLink, fromHash } from './share.js';
 import { load, save, forget } from './store.js';
@@ -345,7 +346,9 @@ function results() {
       h('button', { class: 'second', onclick: () => { a = freshAnswers(); go('#q1'); } }, 'New plan'),
       h('button', { class: 'plain', 'data-k': 'mix', onclick: remix }, 'Different meals'),
       h('button', { class: 'plain', 'data-k': 'share', onclick: share }, 'Share'),
-      h('button', { class: 'plain', onclick: () => print() }, 'Print')),
+      h('button', { class: 'plain', onclick: () => print() }, 'Print'),
+      h('button', { class: 'plain', 'data-k': 'ics', onclick: toCalendar }, 'Add to calendar'),
+      h('button', { class: 'plain', 'data-k': 'csv', onclick: toSheet }, 'Nutrition sheet')),
     h('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, [['meals', 'Meals'], ['cart', `Cart (${buying})`]].map(([id, label]) =>
       h('button', { 'aria-pressed': String(tab === id), 'data-k': 'tab' + id, onclick: () => { tab = id; draw(); } }, label))),
     h('div', { class: 'columns show-' + tab }, mealList(), cartList(cart)));
@@ -359,6 +362,32 @@ function eats(p) {
   const left = p.answers.kcal - kcal, gap = left > 150 ? ` That leaves about ${(Math.round(left / 50) * 50).toLocaleString('en-US')} calories${p.answers.protein > protein ? ` and ${p.answers.protein - protein} g protein` : ''} for ${p.answers.meals.includes('b') ? 'snacks' : 'breakfast and snacks'}.` : '';
   const goal = p.answers.goal === 'numbers' && p.answers.kcal ? ` Your goal is ${p.answers.kcal.toLocaleString('en-US')}${p.answers.protein ? ` and ${p.answers.protein} g` : ''} a day.${gap}` : '';
   return h('p', { class: 'hint' }, `Each person gets about ${kcal.toLocaleString('en-US')} calories and ${protein} g protein a day from these meals.${goal} `, h('a', { href: 'about.html#nutrition' }, 'Estimates'));
+}
+
+// Everything the exports need, one entry per meal.
+function exportMeals() {
+  const { slots, answers } = state.plan;
+  return slots.map((x, i) => {
+    const r = recipeById(x.recipe), batch = answers.people * (1 + slots.filter(y => y.from === i).length);
+    const frozen = x.leftover ? [] : freezeFirst(slots, i);
+    return {
+      date: x.date, meal: x.meal, name: x.leftover ? `Leftover ${r.name.charAt(0).toLowerCase() + r.name.slice(1)}` : r.name, mins: r.mins, leftover: !!x.leftover,
+      note: [frozen.length && `Freeze the ${frozen.map(f => f.name.toLowerCase()).join(' and ')} when you get home. Move it to the fridge the day before.`, r.ahead].filter(Boolean).join(' '),
+      items: x.leftover ? [] : Object.entries(r.uses).map(([id, n]) => `${quantity(id, n * batch / 4)} ${recipeName(id)}`),
+      steps: x.leftover ? ['Reheat until steaming hot all the way through, 165F.'] : r.steps.map(t => fill(t, batch)),
+      nutrition: perServing(r),
+    };
+  });
+}
+function toCalendar() {
+  const cart = currentCart(), pa = state.plan.answers;
+  const list = cart.items.filter(i => !i.owned).map(i => `${INGREDIENTS[i.id].name}, ${packLabel(i)}`).join('\n') + `\n\nAbout ${money(cart.total)}`;
+  download('meal-plan.ics', 'text/calendar', calendar({ meals: exportMeals(), shop: { date: state.plan.slots[0].date, store: pa.storeName, list } }));
+  toast('Calendar file saved. Open it to add the meals to your calendar.');
+}
+function toSheet() {
+  download('meal-plan-nutrition.csv', 'text/csv', spreadsheet(exportMeals()));
+  toast('Nutrition sheet saved. Numbers are per person and are estimates.');
 }
 
 function remix() {
@@ -410,7 +439,7 @@ function mealList() {
     const note = [frozen.length && `Freeze the ${frozen.map(f => f.name.toLowerCase()).join(' and ')} when you get home. Move it to the fridge the day before.`, r.ahead].filter(Boolean).join(' ');
     const items = x.leftover ? [] : Object.entries(r.uses).map(([id, n]) => [quantity(id, n * batch / 4), recipeName(id)]);
     const steps = x.leftover ? ['Reheat until steaming hot all the way through, 165F, stirring halfway. In the microwave that is about 2 to 3 minutes a portion.', 'Leftovers keep 3 to 4 days in the fridge. If you made it more than 4 days ago, throw it out.'] : r.steps.map(t => fill(t, batch));
-    const open = () => openRecipe({ ...r, steps, about, note, items, photo: photos[i] }, { liked: () => rating(r.id), rate: v => { if (rating(r.id) !== v) { setRating(r.id, v); draw(); toast(v === 1 ? "Nice. We'll pick more like it." : "Got it, we won't pick that again."); } } });
+    const open = () => openRecipe({ ...r, steps, about, note, items, photo: photos[i] }, { health: healthLink(r.name, perServing(r)), liked: () => rating(r.id), rate: v => { if (rating(r.id) !== v) { setRating(r.id, v); draw(); toast(v === 1 ? "Nice. We'll pick more like it." : "Got it, we won't pick that again."); } } });
     return h('article', { class: 'meal' + (flash === i || flash === 'all' ? ' fresh' : ''), 'data-k': `meal${i}-${x.recipe}-${round}` },
       h('button', { class: 'card', 'data-k': 'open' + i, onclick: open },
         h('span', { class: 'shot' }, picture(photos[i]), h('span', { class: 'when' }, when)),
