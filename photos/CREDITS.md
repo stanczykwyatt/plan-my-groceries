@@ -66,3 +66,8 @@ Every photo is marked CC0 or public domain at its source, resized for this site.
 | hummus.jpg | cogdogblog | CC0 1.0 | https://www.flickr.com/photos/37996646802@N01/32353989631 |
 | teriyaki.jpg | Darijapan | CC0 1.0 | https://www.flickr.com/photos/95744812@N03/15766354060 |
 | parfait.jpg | Unknown | CC0 1.0 | https://www.rawpixel.com/image/6041023/photo-image-public-domain-plant-fruit |
+| mideast.jpg | wonderyort | CC BY-SA 2.0, resized | https://www.flickr.com/photos/11112304@N00/5135339460 |
+| kungpao.jpg | C John Thompson | CC BY-SA 2.0, resized | https://www.flickr.com/photos/71266843@N03/6454330343 |
+| paella2.jpg | jacilluch | CC BY-SA 2.0, resized | https://www.flickr.com/photos/70626035@N00/8418480180 |
+| bolognese.jpg | avlxyz | CC BY-SA 2.0, resized | https://www.flickr.com/photos/10559879@N00/2145112149 |
+| katsu.jpg | avlxyz | CC BY-SA 2.0, resized | https://www.flickr.com/photos/10559879@N00/2170458239 |

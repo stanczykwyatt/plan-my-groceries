@@ -11,8 +11,8 @@ import { openRecipe } from './cook.js';
 import { toLink, fromHash } from './share.js';
 import { load, save, forget } from './store.js';
 
-const LIKES = [['american', 'American', 'burger2'], ['italian', 'Italian', 'pasta4'], ['european', 'French, Spanish and Greek', 'paella'], ['japanese', 'Japanese', 'ramen'],
-  ['korean', 'Korean', 'bibimbap'], ['chinese', 'Chinese', 'dumplings'], ['mexican', 'Mexican and Latin', 'tacos'], ['thai', 'Thai', 'noodles'], ['indian', 'Indian', 'curry'], ['middleeast', 'Middle Eastern', 'hummus']];
+const LIKES = [['american', 'American', 'burger2'], ['italian', 'Italian', 'bolognese'], ['european', 'French, Spanish and Greek', 'paella2'], ['japanese', 'Japanese', 'katsu'],
+  ['korean', 'Korean', 'bibimbap'], ['chinese', 'Chinese', 'kungpao'], ['mexican', 'Mexican and Latin', 'tacos'], ['thai', 'Thai', 'noodles'], ['indian', 'Indian', 'curry'], ['middleeast', 'Middle Eastern', 'mideast']];
 const FANCY = [['Keep it simple', 'One vegetable, everyday sauces and few ingredients.'], ['A little extra', 'Two vegetables, better sauces and something fresh on top.'], ['Go all out', 'Bigger flavors, more toppings and weekend style dishes.']];
 const TIMES = [10, 15, 20, 25, 30, 40, 50, 0];
 const GEAR = [['stove', 'Stove'], ['oven', 'Oven'], ['microwave', 'Microwave'], ['airfryer', 'Air fryer'], ['slowcooker', 'Slow cooker'], ['pan', 'Frying pan'], ['pot', 'Pot'], ['sheet', 'Baking sheet']];

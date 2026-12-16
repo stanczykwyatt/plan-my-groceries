@@ -61,4 +61,4 @@ Allergy filters use typical ingredients and are not a guarantee. Always read the
 
 This project is independent. It is not affiliated with, sponsored by or endorsed by any store. Store names are trademarks of their owners.
 
-Code is under the [MIT License](LICENSE). Photos are CC0 or public domain, listed in [photos/CREDITS.md](photos/CREDITS.md).
+Code is under the [MIT License](LICENSE). Photos are CC0, public domain, CC BY or CC BY-SA, credited in [photos/CREDITS.md](photos/CREDITS.md).

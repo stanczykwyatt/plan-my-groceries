@@ -58,7 +58,7 @@ test('photos exist, and dishes without a true match get none', () => {
   for (const f of used) assert.ok(existsSync(new URL(`../photos/${f}.jpg`, import.meta.url)), f);
   assert.equal(RECIPES.find(r => r.id === 'meatballsub').photo, null);
   const kind = k => generate(SIGNATURES.find(x => x.kind === k).make(SIGNATURES.find(x => x.kind === k).veg[0], '-', '-')).photo;
-  assert.equal(kind('lettucewraps'), 'lettucewraps'); assert.equal(kind('katsu'), null); assert.equal(kind('bibimbap'), 'bibimbap');
+  assert.equal(kind('lettucewraps'), 'lettucewraps'); assert.equal(kind('katsu'), 'katsu'); assert.equal(kind('flatbread'), null); assert.equal(kind('bibimbap'), 'bibimbap');
 });
 
 test('calendar, spreadsheet and Health link come out well formed', async () => {
