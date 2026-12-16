@@ -94,8 +94,8 @@ function sample(a, rand, used) {
   let left = 130;
   for (const x of mixed(signs.filter(x => !used.has(`${x.kind}.${x.pid}.${x.sid}`))).sort((x, y) => rank(y) - rank(x))) {
     if (!left) break;
-    const key = x.kind + x.style;
-    if ((perKind[key] = (perKind[key] || 0) + 1) > (a.likes.includes(x.style) ? 8 : 5)) continue;
+    const key = x.kind + x.cuisine, cap = a.likes.includes(x.cuisine) ? 9 : a.likes.length || OFTEN_LESS.has(x.cuisine) ? 3 : 6;
+    if ((perKind[key] = (perKind[key] || 0) + 1) > cap) continue;
     const v = pick(x.veg), second = a.fancy > 1 && x.veg.length > 1 && (a.fancy === 3 || rand() < 0.7) ? pick(partners(x, v)) ?? '-' : '-';
     const [v1, v2] = second !== '-' && x.veg.indexOf(second) < x.veg.indexOf(v) ? [second, v] : [v, second];
     const top = x.tops.length && (a.fancy === 3 || x.mustTop || rand() < 0.75) ? pick(x.tops) : '-';
@@ -108,10 +108,11 @@ function sample(a, rand, used) {
   const fresh = mixed(listed.filter(r => !used.has(r.sign)));
   return [...out, ...fresh.filter(r => r.meals.includes('l')).slice(0, 45), ...fresh.filter(r => r.meals.includes('b')).slice(0, 35)];
 
-  function rank(x) { return (a.likes.includes(x.style) ? 1 : 0) + (sale.has(x.pid) ? 1 : 0); }
+  function rank(x) { return (a.likes.includes(x.cuisine) ? 1 : 0) + (sale.has(x.pid) ? 1 : 0); }
 }
 
 const DAY = 864e5;
+const OFTEN_LESS = new Set(['mexican', 'thai', 'indian', 'middleeast']);
 const YEARS = 2;
 /**
  * What has been cooked before, from a list of [recipe id, "2026-12-14"]. A lunch or dinner with the
@@ -200,7 +201,7 @@ const MEAT = ['turkey', 'beef', 'pork', 'chicken', 'fish', 'shellfish'];
 const mainOf = r => [...MEAT, 'beans'].find(t => recipeTags(r.id).has(t)) || ['tofu', 'tempeh', 'paneer', 'halloumi', 'plantground'].find(x => r.uses[x]) || 'none';
 
 // What the shopper said about past meals, spread to dishes that share a sauce, a kind or a protein.
-const traits = r => [r.sauce && 's:' + r.sauce, r.kind && 'k:' + r.kind, 'm:' + mainOf(r), 'y:' + r.style].filter(Boolean);
+const traits = r => [r.sauce && 's:' + r.sauce, r.kind && 'k:' + r.kind, 'm:' + mainOf(r), 'y:' + r.cuisine].filter(Boolean);
 export function tasteFor(tastes = {}) {
   const sum = {};
   for (const [id, v] of Object.entries(tastes)) {
@@ -250,8 +251,10 @@ function scorer(pool, a, prefs, recent, rand, have, past = memory()) {
       mains[main] = (mains[main] || 0) + 1;
       if (!r.meals.includes('b')) { dinners++; if (!MEAT.includes(main)) meatless++; }
       let t = jitter.get(r.id) - onSale.get(r.id) * 3.5;
-      if (a.likes.includes(r.style)) t -= 7;
-      else if (a.likes.length && r.style !== 'any') t += 2;
+      if (a.likes.includes(r.cuisine)) t -= 7;
+      else if (a.likes.length) t += 2;
+      // Most weeks lean on American, European and East Asian food.
+      if (!a.likes.length && OFTEN_LESS.has(r.cuisine)) t += 2;
       if (recent.includes(r.id)) t += 6;
       // If a dish has to come back, let it be the one you haven't had for longest.
       if (past.ago.has(r.sign)) t += 14 * (1 - Math.min(365, past.ago.get(r.sign)) / 365) + 4;

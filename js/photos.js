@@ -3,7 +3,7 @@
 const EXTRA = {
   curry: [['curry2', 'chicken']], eggs: [['eggs2', 'egg']], noodles: [['noodles2', 'egg']], pasta: [['pasta2'], ['pasta3']],
   sandwich: [['sandwich2']], tacos: [['tacos2']], oatmeal: [['oatmeal2']], yogurt: [['yogurt2']], salad: [['salad2']], soup: [['soup2']],
-  wrap: [['wrap2'], ['pita']], bowl: [['bowl2']], tray: [['tray2', 'chicken']], friedrice: [['friedrice2', 'chicken']],
+  wrap: [['wrap2'], ['pita']], bowl: [['bowl2'], ['curry2', 'chicken']], tray: [['tray2', 'chicken']], friedrice: [['friedrice2', 'chicken']],
 };
 export const PHOTO_FILES = Object.values(EXTRA).flat().map(x => x[0]);
 

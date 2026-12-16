@@ -40,7 +40,7 @@ test('every ingredient is used, priced and shelved', () => {
 });
 
 test('steps mention every ingredient that has a distinctive name', () => {
-  const word = { rotisserie: 'chicken', chickenbreast: 'chicken|breast', chickenthigh: 'chicken', groundbeef: 'beef', porkchop: 'pork|chops', corntortilla: 'tortilla', greenonion: 'green onion', salt: 'salt|season', blackpepper: 'pepper', bread: 'bread|sandwich|toast', chilipowder: 'chili powder', curry: 'curry', italian: 'italian', flakes: 'pepper flakes', spaghetti: 'spaghetti|pasta|noodles', penne: 'pasta', dicedtomato: 'tomato', blackbeans: 'bean', whitebeans: 'bean', kidneybeans: 'bean', stirfryveg: 'vegetables', whitefish: 'fish', hotsauce: 'hot sauce', soysauce: 'soy sauce', peanutbutter: 'peanut butter', bbq: 'barbecue', creamcheese: 'cream cheese', coconutmilk: 'coconut milk', sweetpotato: 'potato', ramen: 'noodles', pepper: 'pepper', parmesan: 'parmesan', oil: 'oil', sugar: 'sugar', redonion: 'red onion', greenbean: 'green bean', brussels: 'brussels', snappea: 'snap pea', bokchoy: 'bok choy', jalapeno: 'jalapeño', sourcream: 'sour cream', cream: 'cream', garam: 'garam masala', sesameoil: 'sesame oil', sesameseed: 'sesame seed', fishsauce: 'fish sauce', redcurry: 'red curry paste', enchilada: 'enchilada sauce', balsamic: 'balsamic', sundried: 'sun dried', tomatopaste: 'tomato paste', ricenoodles: 'rice noodles', eggnoodles: 'egg noodles', groundturkey: 'turkey', groundpork: 'pork', smokedsausage: 'sausage', plantground: 'ground', chipotle: 'chipotle', butter: 'butter', maple: 'maple' };
+  const word = { rotisserie: 'chicken', chickenbreast: 'chicken|breast', chickenthigh: 'chicken', groundbeef: 'beef', porkchop: 'pork|chops', corntortilla: 'tortilla', greenonion: 'green onion', salt: 'salt|season', blackpepper: 'pepper', bread: 'bread|sandwich|toast', chilipowder: 'chili powder', curry: 'curry', italian: 'italian', flakes: 'pepper flakes', spaghetti: 'spaghetti|pasta|noodles', penne: 'pasta', dicedtomato: 'tomato', blackbeans: 'bean', whitebeans: 'bean', kidneybeans: 'bean', stirfryveg: 'vegetables', whitefish: 'fish', hotsauce: 'hot sauce', soysauce: 'soy sauce', peanutbutter: 'peanut butter', bbq: 'barbecue', creamcheese: 'cream cheese', coconutmilk: 'coconut milk', sweetpotato: 'potato', ramen: 'noodles', pepper: 'pepper', parmesan: 'parmesan', oil: 'oil', sugar: 'sugar', redonion: 'red onion', greenbean: 'green bean', brussels: 'brussels', snappea: 'snap pea', bokchoy: 'bok choy', jalapeno: 'jalapeño', sourcream: 'sour cream', cream: 'cream', garam: 'garam masala', sesameoil: 'sesame oil', sesameseed: 'sesame seed', fishsauce: 'fish sauce', redcurry: 'red curry paste', enchilada: 'enchilada sauce', balsamic: 'balsamic', sundried: 'sun dried', tomatopaste: 'tomato paste', ricenoodles: 'rice noodles', udon: 'udon', worcestershire: 'worcestershire', eggnoodles: 'egg noodles', groundturkey: 'turkey', groundpork: 'pork', smokedsausage: 'sausage', plantground: 'ground', chipotle: 'chipotle', butter: 'butter', maple: 'maple' };
   const missing = new Set();
   for (const r of EVERY) {
     const text = r.steps.map(t => fill(t, 4)).join(' ').toLowerCase();
@@ -111,9 +111,9 @@ test('plan fits a reasonable budget, and a tight one costs less than a loose one
 });
 
 test('likes change the plan', () => {
-  const a = { ...base, likes: ['mexican'], fancy: 3, time: 0 };
-  const n = ids(makePlan(a, { seed: 2 })).filter(id => recipeById(id).style === 'mexican').length;
-  assert.ok(n >= 3, `${n} mexican`);
+  const a = { ...base, likes: ['japanese'], fancy: 3, time: 0 };
+  const n = ids(makePlan(a, { seed: 2 })).filter(id => recipeById(id).cuisine === 'japanese').length;
+  assert.ok(n >= 3, `${n} japanese`);
 });
 
 test('swapping changes one meal and respects rejections', () => {
@@ -248,4 +248,14 @@ test('shelf leftovers carry over, and fresh food does not', () => {
   assert.ok(inStock(stock).includes('chilipowder'));
   const again = leftovers(buildCart(['tacos'], base, {}, new Set(['chilipowder'])), stock);
   assert.ok(again.chilipowder < stock.chilipowder);
+});
+
+test('every recipe has a cuisine, and most weeks lean American, European and East Asian', () => {
+  const known = ['american', 'italian', 'european', 'japanese', 'korean', 'chinese', 'mexican', 'thai', 'indian', 'middleeast'];
+  for (const r of EVERY) assert.ok(known.includes(r.cuisine), `${r.id}: ${r.cuisine}`);
+  const count = {};
+  for (let seed = 1; seed <= 12; seed++) for (const id of ids(makePlan({ ...base, meals: ['l', 'd'] }, { seed }))) count[recipeById(id).cuisine] = (count[recipeById(id).cuisine] || 0) + 1;
+  const main = ['american', 'italian', 'european', 'japanese', 'korean', 'chinese'].reduce((n, c) => n + (count[c] || 0), 0);
+  assert.ok(main / 168 > 0.65, JSON.stringify(count));
+  for (const c of ['japanese', 'korean', 'chinese', 'european', 'american', 'italian']) assert.ok(count[c] >= 4, `${c}: ${JSON.stringify(count)}`);
 });

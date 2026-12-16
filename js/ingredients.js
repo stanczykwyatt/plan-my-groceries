@@ -134,6 +134,7 @@ const rows = {
   couscous: ['Couscous', S, 'cup', 1.6, '10 oz box', 2.3, 'gluten', 0],
   quinoa: ['Quinoa', S, 'cup', 2, '12 oz bag', 3.6, '', 0],
   orzo: ['Orzo', S, 'oz', 16, '1 lb box', 1.7, 'gluten', 0],
+  udon: ['Udon noodles', S, 'oz', 21, '3 pack, 7 oz each', 3.6, 'gluten', 0],
   ricenoodles: ['Rice noodles', S, 'oz', 8, '8 oz box', 2.4, '', 0],
   eggnoodles: ['Egg noodles', S, 'oz', 12, '12 oz bag', 2.2, 'gluten egg', 0],
   rice: ['Long grain white rice', S, 'cup', 4.5, '2 lb bag', 2.23, '', 0], // bls

@@ -1,2 +1,2 @@
-{ "name": "Plan My Groceries", "short_name": "Plan My Groceries", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#00663a",
+{ "name": "Plan My Groceries", "short_name": "Plan My Groceries", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffeeef",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }

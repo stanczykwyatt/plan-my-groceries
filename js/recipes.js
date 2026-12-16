@@ -147,6 +147,10 @@ const PHOTOS = {
   quesadilla: 'quesadilla nachos enchiladas', potato: 'loadedpotato porkchops shepherd', friedrice: 'friedrice', bowl: 'chickenstir tofubowl bbqbowls',
   curry: 'chickpeacurry chickencurry vegcurry', tray: 'sheetsausage sheetchicken', salmon: 'salmon', burger: 'burgers', chili: 'beanchili slowchili', soup: 'tuscanbeans lentilstew',
 };
+// Which cuisine each written recipe belongs to, for the "more of this" choices.
+const CUISINES = { comfort: 'american', italian: 'italian', mexican: 'mexican', asian: 'chinese', mediterranean: 'european', indian: 'indian', any: 'american' };
+const OWN = { ramen: 'japanese', tofubowl: 'korean', peanutslaw: 'thai', hummusplate: 'middleeast', shakshuka: 'middleeast', lentilstew: 'middleeast' };
+for (const recipe of RECIPES) recipe.cuisine = OWN[recipe.id] || CUISINES[recipe.style];
 for (const [photo, ids] of Object.entries(PHOTOS)) for (const id of ids.split(' ')) {
   const recipe = RECIPES.find(x => x.id === id);
   recipe.photo = photo; recipe.kind = photo; recipe.sign = id;

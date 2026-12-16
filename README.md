@@ -31,7 +31,7 @@ There is no server, account, tracker or running cost. Everything stays in your b
 
 ## How recipes work
 
-About 60 recipes are written by hand. The rest are built by rules in `js/generator.js`: a dish, a protein, one or two vegetables, a sauce and a topping that suit each other. Amounts, steps, times and safe temperatures follow from those parts. That gives over 2,000 distinct dinners and hundreds of thousands of exact recipes, with nothing stored but a short id.
+About 60 recipes are written by hand. The rest are built by rules in `js/generator.js`: a dish, a protein, one or two vegetables, a sauce and a topping that suit each other. Amounts, steps, times and safe temperatures follow from those parts. Cuisines span American, Italian, French, Spanish, Greek, Japanese, Korean, Chinese, Mexican, Thai, Indian and Middle Eastern. That gives over 3,000 distinct dinners and hundreds of thousands of exact recipes, with nothing stored but a short id.
 
 A dish, protein and sauce that has been eaten stays away for two years. The tests simulate two years of dinners to prove it, for the default settings and for vegetarians. Strict diets and very short cooking times have fewer choices, so some dishes return sooner, oldest first.
 
@@ -56,4 +56,4 @@ Allergy filters use typical ingredients and are not a guarantee. Always read the
 
 This project is independent. It is not affiliated with, sponsored by or endorsed by any store. Store names are trademarks of their owners.
 
-Code is under the [MIT License](LICENSE). Photos are CC0 or public domain, listed in [photos/CREDITS.md](photos/CREDITS.md). The Archivo typeface is under the [SIL Open Font License](fonts/OFL.txt).
+Code is under the [MIT License](LICENSE). Photos are CC0 or public domain, listed in [photos/CREDITS.md](photos/CREDITS.md).

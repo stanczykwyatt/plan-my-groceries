@@ -9,7 +9,8 @@ import { openRecipe } from './cook.js';
 import { toLink, fromHash } from './share.js';
 import { load, save, forget } from './store.js';
 
-const LIKES = [['comfort', 'Comfort food', 'burger'], ['italian', 'Italian', 'pasta'], ['mexican', 'Mexican', 'tacos'], ['asian', 'Stir fries and noodles', 'noodles'], ['mediterranean', 'Mediterranean', 'salad'], ['indian', 'Curries', 'curry']];
+const LIKES = [['american', 'American', 'burger'], ['italian', 'Italian', 'pasta'], ['european', 'French, Spanish and Greek', 'tray2'], ['japanese', 'Japanese', 'bowl'],
+  ['korean', 'Korean', 'bowl2'], ['chinese', 'Chinese', 'friedrice2'], ['mexican', 'Mexican and Latin', 'tacos'], ['thai', 'Thai', 'noodles'], ['indian', 'Indian', 'curry'], ['middleeast', 'Middle Eastern', 'pita']];
 const FANCY = [['Keep it simple', 'One vegetable, everyday sauces and few ingredients.'], ['A little extra', 'Two vegetables, better sauces and something fresh on top.'], ['Go all out', 'Bigger flavors, more toppings and weekend style dishes.']];
 const TIMES = [10, 15, 20, 25, 30, 40, 50, 0];
 const GEAR = [['stove', 'Stove'], ['oven', 'Oven'], ['microwave', 'Microwave'], ['airfryer', 'Air fryer'], ['slowcooker', 'Slow cooker'], ['pan', 'Frying pan'], ['pot', 'Pot'], ['sheet', 'Baking sheet']];
@@ -96,11 +97,11 @@ const group = (title, hint, ...kids) => h('fieldset', {}, h('legend', {}, title)
 /* ---------- quiz ---------- */
 
 const STEPS = [
-  { title: 'Where do you shop?', body: storeStep, ready: () => a.store ? '' : 'Pick a store to keep going.' },
-  { title: "Who's eating, and when?", body: whenStep, ready: () => !a.days.length ? 'Pick at least one day.' : !a.meals.length ? 'Pick at least one meal.' : '' },
-  { title: 'What sounds good?', body: tasteStep, ready: () => '' },
-  { title: 'How much do you want to cook?', body: cookStep, ready: noMeals },
-  { title: 'What do you want to spend?', body: moneyStep, ready: noMeals },
+  { short: 'Store', title: 'Where do you shop?', body: storeStep, ready: () => a.store ? '' : 'Pick a store to keep going.' },
+  { short: 'Days', title: "Who's eating, and when?", body: whenStep, ready: () => !a.days.length ? 'Pick at least one day.' : !a.meals.length ? 'Pick at least one meal.' : '' },
+  { short: 'Food', title: 'What sounds good?', body: tasteStep, ready: () => '' },
+  { short: 'Cooking', title: 'How much do you want to cook?', body: cookStep, ready: noMeals },
+  { short: 'Budget', title: 'What do you want to spend?', body: moneyStep, ready: noMeals },
 ];
 function noMeals() {
   const none = missingMeals(a).map(m => MEALS.find(x => x[0] === m)[1].toLowerCase());
@@ -115,7 +116,7 @@ function quiz(n) {
   };
   const canJump = n < STEPS.length && state.plan && !STEPS.some(s => s.ready());
   return h('form', { class: 'quiz' + (n === 1 ? ' first' : ''), onsubmit: e => { e.preventDefault(); next(); } },
-    h('div', { class: 'progress', role: 'img', 'aria-label': `Question ${n} of 5` }, STEPS.map((_, i) => h('i', { class: i < n ? 'on' : '' }))),
+    h('ol', { class: 'progress', 'aria-label': `Question ${n} of 5` }, STEPS.map((x, i) => h('li', { class: i < n - 1 ? 'done' : i === n - 1 ? 'on' : '', 'aria-current': i === n - 1 ? 'step' : null }, x.short))),
     h('h1', { tabindex: -1 }, step.title),
     step.body(),
     h('div', { class: 'bar' },
@@ -140,7 +141,6 @@ function storeStep() {
   };
   const where = a.zip.length < 5 ? 'Shows stores and sales near you. It stays on this device.' : near.length ? 'Got it. Your ZIP code stays on this device.' : "We don't know that ZIP code. You can still pick a store.";
   return [
-    h('img', { class: 'hero', src: 'photos/basket.jpg', alt: '', width: 1100, height: 733 }),
     h('p', { class: 'lead' }, 'Answer five quick questions. Get a grocery list with prices, and recipes that use what you buy.'),
     h('fieldset', {}, h('legend', {}, h('label', { for: 'zip' }, 'Your ZIP code')),
       h('div', { class: 'money' }, h('input', { id: 'zip', inputmode: 'numeric', autocomplete: 'postal-code', maxlength: 5, placeholder: 'Optional', value: a.zip, 'data-k': 'zip', oninput: typed })),
@@ -165,9 +165,9 @@ function whenStep() {
         h('output', { 'aria-live': 'polite' }, String(a.people)),
         h('button', { type: 'button', 'data-k': 'more', 'aria-label': 'One more person', disabled: a.people >= 12, onclick: () => many(1) }, '+'))),
     h('fieldset', {}, h('legend', {}, 'Which days?'),
-      h('div', { class: 'choices days' }, all.map((d, i) => h('label', { class: 'choice day' },
+      h('div', { class: 'choices days' }, all.map((d, i) => h('label', { class: 'choice day' + (dateOf(d).getDay() === 0 ? ' sun' : '') },
         h('input', { type: 'checkbox', checked: a.days.includes(d), 'data-k': 'day' + i, 'aria-label': dayLabel(d), onchange: () => pick(d) }),
-        h('span', {}, i === 0 ? 'Today' : dayName(d, 'short'), h('small', {}, String(dateOf(d).getDate()))))))),
+        h('span', {}, h('small', {}, i === 0 ? 'Today' : dayName(d, 'short')), h('b', {}, String(dateOf(d).getDate())), h('i', { 'aria-hidden': 'true' }, a.days.includes(d) ? '○' : '—')))))),
     group('Which meals?', null, MEALS.map(([id, label]) => choice({ k: 'meal' + id, on: a.meals.includes(id), label, pick: () => set({ meals: MEALS.map(m => m[0]).filter(m => a.meals.includes(m) !== (m === id)) }) }))),
   ];
 }
@@ -183,7 +183,7 @@ function tasteStep() {
       deals.map(d => choice({ k: 'deal' + d.id, on: d.id in a.deals, label: INGREDIENTS[d.id].name, note: `${price(d)}. Usually about ${money(d.usual)}`, pick: () => pickDeals(deals.filter(x => (x.id in a.deals) !== (x.id === d.id))) })),
       h('button', { type: 'button', class: 'plain all', 'data-k': 'alldeals', onclick: () => pickDeals(deals.every(d => d.id in a.deals) ? [] : deals) }, deals.every(d => d.id in a.deals) ? 'Clear all' : 'Use them all')),
     !a.zip && h('p', { class: 'note' }, 'Want to plan around sales? Add your ZIP code in the first question.'),
-    group('More of this', 'Pick as many as you like, or skip for a mix.', LIKES.map(([id, label, photo]) => choice({ k: 'like' + id, on: a.likes.includes(id), label, photo, pick: () => set({ likes: toggle(a.likes, id) }) }))),
+    group('More of this', 'Pick as many as you like. Skip it and we mix it up, mostly American, European and East Asian.', LIKES.map(([id, label, photo]) => choice({ k: 'like' + id, on: a.likes.includes(id), label, photo, pick: () => set({ likes: toggle(a.likes, id) }) }))),
     group('None of this', null, AVOIDS.filter(x => !covered.has(x.id)).map(x => choice({ k: 'no' + x.id, on: a.avoid.includes(x.id), label: x.label, pick: () => set({ avoid: toggle(a.avoid, x.id) }) }))),
     h('p', { class: 'hint' }, h('strong', {}, 'Allergies: '), 'we filter by typical ingredients, but brands differ. Always read the label.'),
   ];
